@@ -1,0 +1,92 @@
+package com.aft.tracker
+
+import org.json.JSONObject
+
+enum class EventType(val label: String) { PRACTICE("Practice"), RECORD("Record event"), UNSPECIFIED("Unspecified") }
+data class CourseRequirements(
+    val name: String = "WOCS",
+    val runSeconds: Int = 2400,
+    val ruckMeters: Double = 6.2 * 1609.344,
+    val ruckSeconds: Int = 6300,
+    val ruckLoadPounds: Double = 48.0,
+    val combatAft: Boolean = false
+) {
+    fun validate() {
+        require(name.isNotBlank() && name.length <= 80)
+        require(runSeconds in 60..59999 && ruckSeconds in 60..604800)
+        require(ruckMeters.isFinite() && ruckMeters in 100.0..500000.0)
+        require(ruckLoadPounds.isFinite() && ruckLoadPounds in 0.0..300.0)
+    }
+}
+data class PersonalGoals(val runSeconds: Int = 2400, val ruckSeconds: Int = 6300, val aftPoints: Int? = null) {
+    fun validate() { require(runSeconds in 60..59999 && ruckSeconds in 60..604800); require(aftPoints == null || aftPoints in 0..500) }
+}
+data class TrainingPreferences(
+    val course: CourseRequirements = CourseRequirements(),
+    val goals: PersonalGoals = PersonalGoals(),
+    val audioCues: Boolean = false,
+    val backupReminders: Boolean = true,
+    val lastBackupAt: Long? = null
+)
+
+object TrainingCodec {
+    fun course(value: CourseRequirements) = JSONObject().apply {
+        put("name", value.name); put("runSeconds", value.runSeconds); put("ruckMeters", value.ruckMeters)
+        put("ruckSeconds", value.ruckSeconds); put("ruckLoadPounds", value.ruckLoadPounds); put("combatAft", value.combatAft)
+    }
+    fun course(json: JSONObject) = CourseRequirements(json.getString("name"), json.getInt("runSeconds"), json.getDouble("ruckMeters"), json.getInt("ruckSeconds"), json.getDouble("ruckLoadPounds"), json.getBoolean("combatAft")).also { it.validate() }
+    fun encode(value: TrainingPreferences) = JSONObject().apply {
+        put("course", course(value.course)); put("goals", JSONObject().apply {
+            put("runSeconds", value.goals.runSeconds); put("ruckSeconds", value.goals.ruckSeconds); put("aftPoints", value.goals.aftPoints ?: JSONObject.NULL)
+        }); put("audioCues", value.audioCues); put("backupReminders", value.backupReminders); put("lastBackupAt", value.lastBackupAt ?: JSONObject.NULL)
+    }
+    fun decode(json: JSONObject): TrainingPreferences {
+        val goals = json.getJSONObject("goals")
+        return TrainingPreferences(course(json.getJSONObject("course")), PersonalGoals(goals.getInt("runSeconds"), goals.getInt("ruckSeconds"), if (goals.isNull("aftPoints")) null else goals.getInt("aftPoints")), json.getBoolean("audioCues"), json.getBoolean("backupReminders"), if (json.isNull("lastBackupAt")) null else json.getLong("lastBackupAt")).also {
+            it.goals.validate(); require(it.lastBackupAt == null || it.lastBackupAt > 0)
+        }
+    }
+}
+
+fun backupDue(data: AppData, now: Long = System.currentTimeMillis()): Boolean = data.training.backupReminders &&
+    (data.fitness.isNotEmpty() || data.body.isNotEmpty() || data.rucks.isNotEmpty()) &&
+    (data.training.lastBackupAt == null || now - data.training.lastBackupAt >= 7 * 86400000L)
+
+fun RuckSession.canPause() = kind == WorkoutKind.RUCK && eventType != EventType.RECORD
+fun RuckSession.finishDistance(): Double? = if (kind == WorkoutKind.FOUR_MILE_RUN) FOUR_MILE_METERS else if (eventType == EventType.RECORD) plan.distanceGoalMeters else null
+// Tiny tolerances absorb unit-conversion noise; the time deadline remains exact.
+fun RuckSession.meetsCourse(course: CourseRequirements): Boolean = !interrupted && elapsedMillis > 0 && if (kind == WorkoutKind.FOUR_MILE_RUN)
+    runComplete() && elapsedMillis <= course.runSeconds * 1000L
+else distanceMeters + 0.000001 >= course.ruckMeters && elapsedMillis < course.ruckSeconds * 1000L && loadPounds != null && loadPounds + 0.00000001 >= course.ruckLoadPounds && (source == RunSource.MANUAL || eventType != EventType.UNSPECIFIED && pauseCount == 0)
+
+/** Cumulative split times at each completed mile/km, interpolated between accepted movement fixes. */
+data class WorkoutSplit(val distanceMeters: Double, val elapsedMillis: Long)
+fun appendSplits(session: RuckSession, nextDistance: Double, nextElapsed: Long): List<WorkoutSplit> {
+    if (nextDistance <= session.distanceMeters) return session.splits
+    val result = session.splits.toMutableList()
+    val unit = session.plan.unit.meters
+    var boundary = (kotlin.math.floor(session.distanceMeters / unit).toInt() + 1) * unit
+    while (boundary <= nextDistance) {
+        val fraction = (boundary - session.distanceMeters) / (nextDistance - session.distanceMeters)
+        val elapsed = session.distanceElapsedMillis + ((nextElapsed - session.distanceElapsedMillis) * fraction).toLong()
+        result += WorkoutSplit(boundary, elapsed.coerceIn(session.distanceElapsedMillis, nextElapsed))
+        boundary += unit
+    }
+    return result
+}
+fun RunSource.label() = when (this) { RunSource.GPS -> "GPS tracked"; RunSource.MANUAL -> "Manual entry"; RunSource.EDITED_GPS -> "Edited GPS result" }
+
+fun AppData.withWorkout(record: RuckRecord): AppData {
+    check(record.session.id != activeRuck?.id && !record.session.running)
+    return copy(rucks = rucks.filterNot { it.session.id == record.session.id } + record)
+}
+
+fun RuckSession.corrected(start: Long, distance: Double, elapsed: Long, type: EventType, load: Double?, surface: String, text: String, editTimestamp: Long?): RuckSession {
+    val changed = start != startedAt || distance != distanceMeters || elapsed != elapsedMillis
+    val correctedSource = if (source == RunSource.MANUAL) source else if (changed) RunSource.EDITED_GPS else source
+    return copy(startedAt = start, distanceMeters = distance, elapsedMillis = elapsed, running = false,
+        gpsStatus = if (correctedSource == RunSource.MANUAL) "Manual entry" else "Edited saved result", source = correctedSource,
+        eventType = type, loadPounds = load, terrain = surface.trim(), notes = text.trim(),
+        splits = if (changed) emptyList() else splits,
+        distanceElapsedMillis = if (changed) elapsed else distanceElapsedMillis, editedAt = editTimestamp)
+}
