@@ -2,6 +2,8 @@
 
 A native Kotlin / Jetpack Compose app for tracking your own Army Fitness Tests, body measurements, rucks and four-mile runs. Android 8.0 (API 26) or later.
 
+[Download the latest APK](https://github.com/Kvasir111/Dust-and-Deadlifts/releases/latest) — available after the first release is published. Expand **Assets** and select the `.apk`; no Android Studio or compilation is needed.
+
 ## Features
 
 - Log, edit and delete five-event AFTs: deadlift, hand-release push-ups, sprint-drag-carry, plank and two-mile run.
@@ -19,19 +21,19 @@ A native Kotlin / Jetpack Compose app for tracking your own Army Fitness Tests, 
 - Configure course requirements and separate personal goals; optionally require the combat AFT standard.
 - Enable weekly in-app backup reminders and voluntarily export spreadsheet-friendly CSV history.
 
-Records stay in private app storage; the app requests no Internet permission. Android automatic backup is disabled. Uninstalling the app deletes local records. Export a backup to preserve them. Exported JSON contains your measurements in plain text, so choose its location accordingly.
+Records stay in private app storage. Internet access is used only for optional GitHub release checks; no fitness records, measurements, identifiers or analytics are uploaded by the app. GitHub receives normal connection information such as the device's IP address. Android automatic backup is disabled. Uninstalling the app deletes local records. Export a backup to preserve them. Exported JSON contains your measurements in plain text, so choose its location accordingly.
 
 ## Open and build
 
-Open this directory in Android Studio. Use JDK 17 and install Android SDK Platform 35. Let Gradle sync, select an Android device or emulator (API 26+), and press Run.
+Open this directory in Android Studio. Use JDK 21 (the pinned Gradle daemon uses JetBrains JBR 21) and install Android SDK Platform 35. The app compiles to Java 17 bytecode. Let Gradle sync, select an Android device or emulator (API 26+), and press Run.
 
-From a terminal with `JAVA_HOME` pointing at JDK 17 and `ANDROID_HOME` pointing at your SDK:
+From a terminal with `JAVA_HOME` pointing at JDK 21 and `ANDROID_HOME` pointing at your SDK:
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 ```
 
-Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`. Install it on a connected device using `adb install -r app/build/outputs/apk/debug/app-debug.apk`. This is a debug build; a Play Store release needs your own signing and release configuration.
+Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`. Install it on a connected device using `adb install -r app/build/outputs/apk/debug/app-debug.apk`. This is a debug build. For class distribution through GitHub, use a permanently signed release APK as described below.
 
 The project pins AGP 8.13.2, Gradle 8.13, Kotlin 2.1.20 and Compose BOM 2025.04.01 for a reproducible starting point.
 
@@ -166,7 +168,7 @@ Training dates count AFTs, rucks of at least one mile, or completed four-mile ru
 
 Practice, record events and manual entries count. Active, running, interrupted and incomplete four-mile sessions cannot earn workout badges. Timed rucks require an actual recorded load and unpaused continuous timing; older GPS entries with unspecified timing are excluded. Paused practice rucks can contribute distance milestones. A run of exactly 40:00 can meet the default course requirement but does not earn the strictly-under-40 achievement. Fixed time/load milestones stay unchanged when course settings change; Beat the Brief uses the run's saved goal.
 
-Eligibility is derived from saved history, so editing or deleting a record can revoke a badge or change its qualifying date. Seen badge IDs persist to prevent repeated celebrations after re-earning. Backup schema **5** includes celebration preferences, seen IDs and the first known successful backup timestamp; schema 1–4 files remain readable. No accounts, sharing or network access are involved. Achievements are personal milestones rather than official qualifications.
+Eligibility is derived from saved history, so editing or deleting a record can revoke a badge or change its qualifying date. Seen badge IDs persist to prevent repeated celebrations after re-earning. Backup schema **5** includes celebration preferences, seen IDs and the first known successful backup timestamp; schema 1–4 files remain readable. Achievements are calculated locally without accounts or sharing. GitHub app-update checks are separate and described below. Achievements are personal milestones rather than official qualifications.
 
 Version 0.3.0 validation: **42 JVM tests pass**, including nine new achievement tests for scoring minima, combat eligibility, strict run/ruck thresholds, incomplete/interrupted/paused sessions, saved goals, comparable improvements, calendar windows across years, distinct-day credit, cumulative distances, measurement spacing, revocation, once-only acknowledgments and schema 1–5 compatibility. Android lint reports zero errors (11 existing advisory warnings). Direct preview-emulator checks verified quiet migration while preserving original record values, category and earned-only filters, native manual-run saving with grouped unlocks, acknowledgment persistence after restart, the celebration preference suppressing popups while retaining earned badges, and rendering in light/dark themes and at 200% text. Original preview data was restored byte for byte with the app stopped; synthetic records were removed. Existing Android instrumentation-library incompatibility with the emulator remains as documented above.
 
@@ -201,3 +203,104 @@ The three transparent pose assets are `app/src/main/res/drawable-nodpi/mascot_st
 Version 0.3.1 validation: standard and isolated preview debug builds passed, **42 JVM tests passed**, and lint reported zero errors. Native emulator review covered all seven banner contexts in light/dark mode, 200% text with motion disabled, a 320 dp phone window, landscape and a tablet-sized window. Follow-up refinements verified that the run start button is visible in the normal phone layout and that landscape uses compact banners. A real manual run save displayed the themed achievement celebration and persisted its acknowledgment. Empty AFT/body histories and a recovered paused-practice ruck were inspected; the compact ruck header retained the Resume action in view. Original preview data was restored byte for byte with the app stopped; device size, density, rotation, font and animation settings were restored, and no synthetic records or active workout remain. TalkBack was not exercised; the existing instrumentation-library compatibility limitation remains documented above.
 
 Monke previews: [overview dark](design/preview/monke-overview-dark.png), [overview light](design/preview/monke-overview-light.png), [AFT](design/preview/monke-aft-dark.png), [body](design/preview/monke-body-dark.png), [ruck](design/preview/monke-track-dark.png), [run](design/preview/monke-run-light.png), [settings](design/preview/monke-settings-dark.png), [achievements](design/preview/monke-achievements-dark.png), [celebration](design/preview/monke-achievement-celebration.png), [large text](design/preview/monke-overview-large-text.png), [small phone](design/preview/monke-small-phone.png), [landscape](design/preview/monke-landscape.png), [tablet](design/preview/monke-tablet.png), [active workout](design/preview/monke-active-compact.png), [empty measurements](design/preview/monke-body-empty.png).
+
+## First GitHub release
+
+A GitHub **Release** is a versioned download page. Its **Assets** list can contain an APK that users install directly. GitHub's automatically generated Source code ZIP/tar.gz files are for developers; class members should download the APK. Your repository is `Kvasir111/Dust-and-Deadlifts` and must remain public for unauthenticated in-app checks. No release has been published as part of this setup.
+
+### 1. Create your permanent signing key once
+
+In Android Studio, open **Build → Generate Signed App Bundle / APK → APK → Next → Create new…**. Save the keystore outside this Git repository, for example in a private `android-keys` directory. Choose an alias such as `dust-and-deadlifts` (`key0` is also fine), strong passwords stored in your password manager, and a long validity period (at least 25 years). Save the key; you can cancel the build wizard after creating it because the script below builds the APK.
+
+Keep a secure backup of the keystore, alias and passwords. Future APKs must use this same key so Android can update the installed app while retaining its records. Losing this key can mean users must reinstall and restore backups. Never attach the key or passwords to a release, commit them, or paste them into chat. The first public release should use this key rather than the emulator's debug key. There are currently no phone installs to migrate.
+
+### 2. Configure signing locally
+
+Copy `keystore.properties.example` to **`keystore.properties`** in the repository root and replace all four placeholder values with your keystore's absolute path, passwords and alias. This private file and common key-file extensions are ignored by Git. Protect the properties file locally (`chmod 600 keystore.properties` on Linux). Java properties treat backslashes as escapes, so escape backslashes if they occur in a password or path.
+
+### 3. Build the downloadable files
+
+Use Android Studio's Terminal in this project. Set `JAVA_HOME` to your JDK 21 if needed; the existing local installation is `/var/home/kvasir/.jdks/jbr-21.0.11`. Then run:
+
+```sh
+./scripts/prepare-release.sh
+```
+
+This builds the production release variant, runs release unit tests and lint, verifies the APK signature, rejects unsigned/debug/preview packages, and creates:
+
+```text
+app/build/outputs/github/Dust-and-Deadlifts-0.4.0.apk
+app/build/outputs/github/Dust-and-Deadlifts-0.4.0.apk.sha256
+```
+
+If you already clicked Finish in Android Studio's signing wizard, you can package that signed APK without creating `keystore.properties` or entering passwords again:
+
+```sh
+python3 scripts/package_release.py --metadata app/release/output-metadata.json
+```
+
+Use the actual alias saved in the keystore if you later configure `keystore.properties`; do not change aliases just to match an example.
+
+It also prints the public signing-certificate fingerprint. Keep a copy of that fingerprint for comparison on future builds. The `.sha256` file is an optional download-integrity checksum. Only distribute an APK produced using your permanent key. Do not upload `app-debug.apk` or `app-release-unsigned.apk`.
+
+Install the signed APK on your own phone first and try logging/exporting/restoring a record. Android may ask you to allow installs from the browser or file app you use to open it. Keep that permission limited to the source you use. Downloading an APK does not install it automatically.
+
+### 4. Commit and push the release-ready source
+
+Review the changes in Android Studio's Git window, **Commit**, then **Push** to `main`. Check that no signing files or passwords appear in the changes. The release tag should point to the source used to build the APK.
+
+### 5. Create the release on GitHub
+
+1. Open [the new-release form](https://github.com/Kvasir111/Dust-and-Deadlifts/releases/new).
+2. Under **Choose a tag**, enter **`v0.4.0`**, choose to create the new tag, and select `main` as the target.
+3. Set the title to **Dust & Deadlifts v0.4.0**.
+4. Add release notes, for example:
+
+   ```text
+   First public release of Dust & Deadlifts.
+   - AFT scores, body composition, GPS/manual rucks and four-mile runs.
+   - Progress charts, achievements, and the Trail Veteran monke theme.
+   - Optional GitHub update checks and background alerts.
+   Requires Android 8.0 or newer.
+   Download Dust-and-Deadlifts-0.4.0.apk under Assets to install.
+   Fitness records stay on your device. Export a JSON backup before uninstalling.
+   ```
+
+5. Drag in **`Dust-and-Deadlifts-0.4.0.apk`** and its `.sha256` file. Wait for both uploads to finish.
+6. Keep **pre-release** unchecked and select **Set as the latest release** if offered. Stable in-app checks intentionally ignore drafts and prereleases.
+7. **Save draft** first if you want to review everything, then **Publish release**. Nothing is downloadable publicly until you publish.
+
+Share this permanent link with the class:
+
+**https://github.com/Kvasir111/Dust-and-Deadlifts/releases/latest**
+
+Users expand **Assets**, download the APK, open it and approve Android's installation prompt. They do not need a GitHub account, Android Studio or the source-code archives. Future properly signed installs update the app in place; do not tell users to uninstall to update.
+
+### 6. Publish subsequent versions
+
+In `app/build.gradle.kts`, increase **both** fields for every release. For example:
+
+```kotlin
+versionCode = 6
+versionName = "0.4.1"
+```
+
+Build again with the same keystore, test, commit and push, then create tag **`v0.4.1`**, attach the newly produced **`Dust-and-Deadlifts-0.4.1.apk`**, and publish it as the latest stable release. Do not reuse an old APK under a new tag or edit a published version's contents. The tag, APK filename and APK's own version must agree. The helper packages the version currently built; no hardcoded renaming is needed.
+
+When all phones are on the first signed release, a useful verification is installing your next signed version over it and confirming an existing test record remains. The initial v0.4.0 app will correctly report up to date when v0.4.0 is latest; a later stable version triggers the update flow.
+
+References: [GitHub release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository), [Android app signing](https://developer.android.com/studio/publish/app-signing).
+
+## In-app updates — version 0.4.0
+
+**Settings → App updates** includes manual checks, automatic checks on app open (enabled by default, throttled to once per 24 hours), and optional background update alerts (off by default). Background alerts request Android notification permission when enabled on Android 13+, then use network-constrained WorkManager work approximately daily. Android battery settings, network availability, force-stopping the app and shared GitHub API rate limits can delay checks. This is polling, not an instant push service. After a successful notification the same release is not notified again. Failed checks do not affect workouts or saved records.
+
+The overview displays **A fresh evolution** for a newer release. **Later** hides that version's banner; the release remains accessible in Settings and a later version can show a new banner. Notifications and update buttons open the official GitHub release page in a browser; the user chooses the APK and approves installation. The app does not install or silently download APKs, request installer privileges, or send fitness information to GitHub. Users may also select **Watch → Custom → Releases** on GitHub to receive GitHub's own release notifications with a GitHub account.
+
+Only complete stable releases from `Kvasir111/Dust-and-Deadlifts` qualify. Release tags use `vMAJOR.MINOR.PATCH`; an uploaded, nonempty APK named `Dust-and-Deadlifts-MAJOR.MINOR.PATCH.apk` must have the exact expected HTTPS GitHub download URL. Numeric version comparison handles 0.10.0 correctly. The app uses the public latest-release endpoint without embedding tokens. No published release yet, a release without its APK, rate limiting, offline operation and malformed responses have explicit status messages. A cached update can still be viewed after network failure.
+
+Update preferences/cache are device-local SharedPreferences and are excluded from fitness JSON backups. Fitness backup schema remains 5. WorkManager uses its own local scheduling database and separate notification channel from active workouts. All existing GPS permissions and workout controls remain unchanged. For public-release setup no GitHub account settings, credentials, tags or releases have been changed automatically.
+
+Version 0.4.0 validation: preview debug and production release variants build; **49 unit tests pass in each variant**, and debug/release lint report zero errors. Seven new tests cover numeric version comparison, stable-release eligibility, asset completion/naming, official URL restrictions, mixed assets and daily-check timing. Live emulator checks verified the real GitHub 404/no-release response, manual checks, opt-in WorkManager scheduling, automatic-check disable/cancel behavior, a locally cached future-version banner, persistent Later dismissal and the official release-page action. Original fitness records and update preferences were restored, and no fake release was published. Actual notification delivery for a newly published release remains to be checked after the first release exists. Release helpers were syntax-checked; missing-key and unsigned-APK guards were exercised successfully. At initial setup, the release build was unsigned pending the owner's permanent key. The owner subsequently built a signed production APK in Android Studio; its real package/version, non-debuggable status and signature were verified, and v0.4.0 APK/checksum downloads were packaged in `app/build/outputs/github/`. No tag, commit, push or public release was created by this setup.
+
+Update previews: [Settings](design/preview/updates-settings-no-release.png), [cached test update banner](design/preview/updates-banner-dark.png). The banner screenshot uses a local v9.0.0 fixture solely for testing; that version does not exist publicly.

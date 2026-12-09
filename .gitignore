@@ -5,3 +5,19 @@ local.properties
 **/build/
 *.iml
 .local-tools/
+
+# Private release-signing material (never commit or upload these).
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+
+# Distribute these as GitHub release assets, not source files.
+*.apk
+*.aab
+*.idsig
+
+# Android Studio signing-wizard outputs.
+/app/release/

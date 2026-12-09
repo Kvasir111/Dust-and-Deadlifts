@@ -64,6 +64,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        Updates.get(applicationContext).start()
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -221,6 +226,7 @@ internal fun Metric(value: String, caption: String) {
 @Composable
 private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgress>, achievements: () -> Unit, newFitness: () -> Unit, newBody: () -> Unit, export: () -> Unit) = Page {
     MonkeBanner(MonkeSection.OVERVIEW)
+    UpdateBanner()
     SecondaryButton(onClick = achievements, modifier = Modifier.fillMaxWidth()) {
         Icon(Icons.Outlined.EmojiEvents, null); Spacer(Modifier.width(8.dp)); Text("Achievements · ${badges.count { it.earned }} / ${badges.size}")
     }
@@ -447,6 +453,7 @@ private fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, a
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     Page {
         MonkeBanner(MonkeSection.SETTINGS)
+        UpdateSettings()
         Text("Defaults for new entries. Each saved test keeps its own age and standard.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         TrainingSettings(training, profile.metric, busy, saveTraining)
         Panel("ACHIEVEMENTS") {
@@ -479,7 +486,7 @@ private fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, a
         Text("Deadlift results always use pounds to match the scoring table.")
         PrimaryButton(onClick = { submitted = true; if (ageNumber != null) save(profile.copy(age = ageNumber, standard = standard, metric = metric)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save profile") }
         Panel("YOUR DATA") {
-            Text("Records are saved in this app's private storage. No analytics, account or network access. Uninstalling removes them; export a backup to keep a copy. Backups contain your measurements in plain text.")
+            Text("Records are saved in this app's private storage. No analytics or account. Only optional GitHub update checks use the network; your fitness data is never uploaded. Uninstalling removes them; export a backup to keep a copy. Backups contain your measurements in plain text.")
             SecondaryButton(onClick = export, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export JSON backup") }
             SecondaryButton(onClick = csv, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export CSV history") }
             Text("CSV is for your own spreadsheet or optional sharing. Use JSON for a restorable backup.", style = MaterialTheme.typography.bodySmall)
@@ -490,7 +497,7 @@ private fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, a
             Text("WHtR: Army Directive 2026-13; threshold less than 0.55. This version tracks the standard five-event AFT and personal measurements. It does not assess medical exemptions or profile-specific requirements.")
             TextButton(onClick = { uri.openUri("https://www.army.mil/aft/") }) { Text("Army AFT guidance", softWrap = true) }
             TextButton(onClick = { uri.openUri("https://www.army.mil/tellyourformation/index.html") }) { Text("Army body composition guidance", softWrap = true) }
-            Text("Dust & Deadlifts · 0.3.1 · Independent personal tracker", style = MaterialTheme.typography.bodySmall)
+            Text("Dust & Deadlifts · ${BuildConfig.VERSION_NAME} · Independent personal tracker", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
