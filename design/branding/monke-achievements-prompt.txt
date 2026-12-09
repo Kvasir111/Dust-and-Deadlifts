@@ -1,0 +1,10 @@
+Generated with the built-in image_gen tool, December 9, 2026.
+
+Use case: stylized-concept
+Asset type: transparent Android app achievement section mascot.
+Input images: both supplied images are character and illustration style references, not edit targets.
+Primary request: a new version of this same friendly, cool military monkey celebrating an achievement, triumphantly holding a gold trophy with a small stylized ivory skull emblem on the trophy cup. The skull is a simple decorative badge, not realistic or gruesome. One arm raises the trophy beside the helmet, other hand rests confidently on hip. Proud mischievous grin.
+Preserve the recognizable Trail Veteran monkey identity: olive tactical helmet, four round phosphor mint green night vision lenses, cream muzzle and ears, olive uniform, thick very dark green outlines. Match the references' clean bold cartoon mascot illustration, simple shading and proportions.
+Composition: single centered waist-up monkey with complete helmet, hands, trophy and shoulders visible; tight balanced silhouette and small safe transparent margin, readable at 88dp. Trophy is clearly recognizable with handles and pedestal, warm muted gold fits olive/mint palette.
+Background: genuinely transparent alpha, no colored backdrop, no shadow outside the subject, no framing circle.
+Constraints: no text, no watermark, no extra characters, no weapons, no barbell, no clipboard.

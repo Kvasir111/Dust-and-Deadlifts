@@ -10,10 +10,13 @@ class TrackerFlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     private fun fill(label: String, value: String) {
-        rule.onNodeWithText(label).performScrollTo().performTextReplacement(value)
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag("input.$label").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("input.$label").performScrollTo().performTextReplacement(value)
     }
 
     private fun tap(label: String) {
+        // Transient save feedback can overlap the bottom of a scrolled form.
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag("app.snackbar").fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText(label).performScrollTo().performClick()
     }
 
@@ -22,8 +25,14 @@ class TrackerFlowTest {
     }
 
     @Test fun logEditAndDeleteFitnessAndBodyRecords() {
-        waitFor("Log an AFT")
+        waitFor("Monke Evolution")
+        rule.onNodeWithText("Settings").performClick()
+        tap("Appearance & celebrations")
+        rule.onNodeWithContentDescription("Achievement celebrations").performClick()
+        rule.onNodeWithContentDescription("Back to settings").performClick()
+        rule.onNodeWithText("Overview").performClick()
         tap("Log an AFT")
+        waitFor("New AFT")
         fill("Age on test date", "22")
         fill("3-repetition deadlift (lb)", "350")
         fill("Hand-release push-ups (reps)", "61")
@@ -33,6 +42,11 @@ class TrackerFlowTest {
         tap("Save AFT")
         waitFor("500 / 500")
         rule.onNodeWithText("Meets AFT standard").assertExists()
+
+        tap("Event breakdown")
+        rule.onNodeWithText("3-repetition deadlift").assertExists()
+        tap("Event breakdown")
+        rule.onNodeWithText("3-repetition deadlift").assertDoesNotExist()
 
         // Recreate the Activity to verify the list remains usable after rotation.
         rule.activityRule.scenario.recreate()
@@ -44,7 +58,7 @@ class TrackerFlowTest {
         tap("Delete")
         rule.onNodeWithText("Delete this record?").assertExists()
         rule.onAllNodesWithText("Delete").onLast().performClick()
-        waitFor("No tests yet")
+        waitFor("Every monke starts somewhere")
 
         rule.onNodeWithText("Body", useUnmergedTree = true).performClick()
         tap("Log measurements")
@@ -53,6 +67,9 @@ class TrackerFlowTest {
         tap("Save measurements")
         waitFor("0.550")
         rule.onNodeWithText("At or above 0.55 threshold").assertExists()
+        tap("Measurements & notes")
+        rule.onNodeWithText("Height 70.0 in · Waist 38.5 in").assertExists()
+        tap("Measurements & notes")
         tap("Edit")
         fill("Waist (in)", "35")
         tap("Save measurements")
@@ -60,6 +77,6 @@ class TrackerFlowTest {
         rule.onNodeWithText("Below 0.55 threshold").assertExists()
         tap("Delete")
         rule.onAllNodesWithText("Delete").onLast().performClick()
-        waitFor("No measurements yet")
+        waitFor("Meet your baseline")
     }
 }

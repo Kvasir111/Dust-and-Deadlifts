@@ -9,7 +9,7 @@ import kotlin.math.min
 
 /** Badge eligibility comes from saved history; preferences prevent repeated celebrations. */
 data class AchievementPreferences(val celebrations: Boolean = true, val initialized: Boolean = false, val seenIds: Set<String> = emptySet(), val firstBackupAt: Long? = null)
-enum class BadgeCategory(val label: String) { FOUNDATION("Getting started"), AFT("AFT"), RUN("4-mile run"), RUCK("Ruck"), CONSISTENCY("Consistency") }
+enum class BadgeCategory(val label: String) { FOUNDATION("Getting started"), AFT("AFT"), RUN("4-mile run"), RUCK("Ruck"), CONSISTENCY("Consistency"), SEASONAL("Seasonal") }
 data class BadgeDefinition(val id: String, val title: String, val description: String, val category: BadgeCategory)
 data class BadgeProgress(val definition: BadgeDefinition, val fraction: Double, val progress: String, val earnedOn: LocalDate? = null, val evidence: String = "") {
     val earned get() = earnedOn != null
@@ -136,6 +136,16 @@ object AchievementEngine {
         val spaced = mutableListOf<LocalDate>()
         measurementDays.forEach { day -> if (spaced.isEmpty() || ChronoUnit.DAYS.between(spaced.last(), day) >= 7) spaced += day }
         badge("measurement_trend", "Trend Setter", "Log body measurements on four dates spaced at least seven days apart.", BadgeCategory.CONSISTENCY, spaced.size / 4.0, "${spaced.size.coerceAtMost(4)} / 4 weekly measurement dates", spaced.getOrNull(3)?.let { Proof(it, "Four measurements spaced at least seven days apart") })
+        listOf(
+            Triple(Holiday.CHRISTMAS, "holiday_christmas", "Sleigh the Workout"),
+            Triple(Holiday.NEW_YEAR, "holiday_new_year", "First Rep of the Year")
+        ).forEach { (holiday, id, title) ->
+            val day = if (holiday == Holiday.CHRISTMAS) "December 25" else "January 1"
+            val date = trainingDates.firstOrNull { Holiday.on(it) == holiday }
+            badge(id, title, "Log an AFT, a ruck of at least one mile, or a completed four-mile run on $day in any year. Workout start dates count; practice and manual entries are welcome.",
+                BadgeCategory.SEASONAL, 0.0, if (date == null) "Train on $day to unlock" else "Holiday workout logged",
+                date?.let { Proof(it, "$day training saved in your history") })
+        }
         return result
     }
 

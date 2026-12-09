@@ -15,6 +15,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlin.math.hypot
 
@@ -57,9 +59,9 @@ internal fun TrendsPanel(data: AppData, table: ScoreTable) {
             Text("Log a result in ${when (category) { TrendCategory.AFT -> "AFT"; TrendCategory.BODY -> "Body"; else -> "Track" }} to start this chart.")
         } else {
             val point = points[selected]
-            Text("${metric.format(point.value)} ${metric.unit}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("${metric.format(point.value)} ${metric.unit}", style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp, lineHeight = 32.sp), fontFamily = FontFamily.Monospace)
             Text("${trendDate(point.timestamp)} · ${point.detail}", style = MaterialTheme.typography.bodyMedium)
-            Text("Record ${selected + 1} of ${points.size} · all saved dates in filter", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Record ${selected + 1} of ${points.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (points.size == 1) Text("First record saved. Add another to see change over time.")
             TrendChart(points, metric, selected) { selectedId = points[it].id }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -77,11 +79,14 @@ internal fun TrendsPanel(data: AppData, table: ScoreTable) {
                 Text(value.detail, style = MaterialTheme.typography.bodySmall)
             }
         }
-        when (category) {
-            TrendCategory.AFT -> Text("Scores use each test’s saved age and standard. Choose an event result to compare raw performance.", style = MaterialTheme.typography.bodySmall)
-            TrendCategory.BODY -> Text("Optional weight and body fat values appear only when recorded.", style = MaterialTheme.typography.bodySmall)
-            TrendCategory.RUCK -> Text("Routes and distances can vary. Compare pace alongside distance; practice time excludes pauses; record time is continuous.", style = MaterialTheme.typography.bodySmall)
-            TrendCategory.RUN -> Text("Completed four-mile runs only. Short or interrupted runs stay in Track history.", style = MaterialTheme.typography.bodySmall)
+        Details("About this chart", category) {
+            Text("Tap a point or use Previous / Next. Dates reflect elapsed time; the vertical scale adjusts to your values.", style = MaterialTheme.typography.bodySmall)
+            when (category) {
+                TrendCategory.AFT -> Text("Scores use each test’s saved age and standard. Choose an event result to compare raw performance.", style = MaterialTheme.typography.bodySmall)
+                TrendCategory.BODY -> Text("Optional weight and body fat values appear only when recorded.", style = MaterialTheme.typography.bodySmall)
+                TrendCategory.RUCK -> Text("Routes and distances can vary. Compare pace alongside distance; practice time excludes pauses; record time is continuous.", style = MaterialTheme.typography.bodySmall)
+                TrendCategory.RUN -> Text("Completed four-mile runs only. Short or interrupted runs stay in Track history.", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
@@ -139,6 +144,5 @@ private fun TrendChart(points: List<TrendPoint>, metric: TrendMetric, selected: 
             Text(trendDate(first), style = MaterialTheme.typography.labelSmall)
             if (points.last().timestamp != first) Text(trendDate(points.last().timestamp), style = MaterialTheme.typography.labelSmall)
         }
-        Text("Tap a point to inspect · dates spaced by elapsed time · vertical scale adjusts to your values", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

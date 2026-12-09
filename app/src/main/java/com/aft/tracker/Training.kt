@@ -26,7 +26,9 @@ data class TrainingPreferences(
     val goals: PersonalGoals = PersonalGoals(),
     val audioCues: Boolean = false,
     val backupReminders: Boolean = true,
-    val lastBackupAt: Long? = null
+    val lastBackupAt: Long? = null,
+    val readinessDays: Int = 90,
+    val readinessIncludePractice: Boolean = false
 )
 
 object TrainingCodec {
@@ -38,12 +40,12 @@ object TrainingCodec {
     fun encode(value: TrainingPreferences) = JSONObject().apply {
         put("course", course(value.course)); put("goals", JSONObject().apply {
             put("runSeconds", value.goals.runSeconds); put("ruckSeconds", value.goals.ruckSeconds); put("aftPoints", value.goals.aftPoints ?: JSONObject.NULL)
-        }); put("audioCues", value.audioCues); put("backupReminders", value.backupReminders); put("lastBackupAt", value.lastBackupAt ?: JSONObject.NULL)
+        }); put("audioCues", value.audioCues); put("backupReminders", value.backupReminders); put("lastBackupAt", value.lastBackupAt ?: JSONObject.NULL); put("readinessDays", value.readinessDays); put("readinessIncludePractice", value.readinessIncludePractice)
     }
     fun decode(json: JSONObject): TrainingPreferences {
         val goals = json.getJSONObject("goals")
-        return TrainingPreferences(course(json.getJSONObject("course")), PersonalGoals(goals.getInt("runSeconds"), goals.getInt("ruckSeconds"), if (goals.isNull("aftPoints")) null else goals.getInt("aftPoints")), json.getBoolean("audioCues"), json.getBoolean("backupReminders"), if (json.isNull("lastBackupAt")) null else json.getLong("lastBackupAt")).also {
-            it.goals.validate(); require(it.lastBackupAt == null || it.lastBackupAt > 0)
+        return TrainingPreferences(course(json.getJSONObject("course")), PersonalGoals(goals.getInt("runSeconds"), goals.getInt("ruckSeconds"), if (goals.isNull("aftPoints")) null else goals.getInt("aftPoints")), json.getBoolean("audioCues"), json.getBoolean("backupReminders"), if (json.isNull("lastBackupAt")) null else json.getLong("lastBackupAt"), if (json.has("readinessDays")) json.getInt("readinessDays") else 90, if (json.has("readinessIncludePractice")) json.getBoolean("readinessIncludePractice") else false).also {
+            it.goals.validate(); require(it.readinessDays in listOf(30, 60, 90, 180)); require(it.lastBackupAt == null || it.lastBackupAt > 0)
         }
     }
 }

@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -21,12 +23,10 @@ internal fun AchievementsScreen(badges: List<BadgeProgress>) {
     var unlockedOnly by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf(false) }
     Page(category to unlockedOnly) {
-        MonkeBanner(MonkeSection.ACHIEVEMENTS)
+        MonkeBanner(MonkeSection.ACHIEVEMENTS, compact = true)
         Panel("YOUR BADGE COLLECTION", featured = true) {
-            Icon(Icons.Outlined.EmojiEvents, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
             Metric("${badges.count { it.earned }} / ${badges.size}", "achievements unlocked")
             LinearProgressIndicator(progress = { badges.count { it.earned }.toFloat() / badges.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
-            Text("Your saved history counts, including practice and manually entered results.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = { help = true }) { Text("How badges work") }
         }
         badges.filterNot { it.earned }.maxByOrNull { it.fraction }?.let { next ->
@@ -40,7 +40,10 @@ internal fun AchievementsScreen(badges: List<BadgeProgress>) {
             FilterChip(selected = category == null, onClick = { category = null }, label = { Text("All badges") })
             BadgeCategory.entries.forEach { item -> FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item.label) }) }
         }
-        LabeledSwitch("Unlocked only", "Show the milestones you have already earned.", unlockedOnly, { unlockedOnly = it }, true)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Unlocked only", modifier = Modifier.weight(1f))
+            Switch(checked = unlockedOnly, onCheckedChange = { unlockedOnly = it }, modifier = Modifier.semantics { contentDescription = "Unlocked only" })
+        }
         val filtered = badges.filter { (category == null || it.definition.category == category) && (!unlockedOnly || it.earned) }
         if (filtered.isEmpty()) Text("No unlocked badges in this category yet. Turn off Unlocked only to see what is ahead.")
         filtered.groupBy { it.definition.category }.forEach { (group, items) ->
@@ -61,21 +64,25 @@ internal fun AchievementsScreen(badges: List<BadgeProgress>) {
 @Composable
 private fun BadgeCard(badge: BadgeProgress) {
     Panel(if (badge.earned) "UNLOCKED · ${badge.earnedOn}" else "IN PROGRESS") {
-        Icon(if (badge.earned) Icons.Outlined.CheckCircle else Icons.Outlined.Lock, null,
-            tint = if (badge.earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(badge.definition.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(badge.definition.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Icon(if (badge.earned) Icons.Outlined.CheckCircle else Icons.Outlined.Lock, null,
+                tint = if (badge.earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(badge.definition.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        }
         if (badge.earned) Text(badge.evidence, style = MaterialTheme.typography.bodyMedium)
         else {
             LinearProgressIndicator(progress = { badge.fraction.toFloat() }, modifier = Modifier.fillMaxWidth())
             Text(badge.progress, style = MaterialTheme.typography.bodyMedium)
+        }
+        Details("Criteria & details", badge.definition.title) {
+            Text(badge.definition.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 internal fun AchievementCelebration(badges: List<BadgeProgress>, busy: Boolean, acknowledge: () -> Unit, view: () -> Unit) {
-    AlertDialog(onDismissRequest = { if (!busy) acknowledge() }, icon = { MonkeArt(R.drawable.mascot_strength, 88.dp) },
+    AlertDialog(onDismissRequest = { if (!busy) acknowledge() }, icon = { MonkeArt(R.drawable.mascot_achievements, 88.dp) },
         title = { Text("Monke leveled up!") },
         text = {
             Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {

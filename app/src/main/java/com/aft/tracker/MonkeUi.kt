@@ -16,14 +16,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-internal enum class MonkeSection(val label: String, val title: String, val subtitle: String, @DrawableRes val art: Int) {
-    OVERVIEW("OVERVIEW", "Monke Evolution", "A little stronger. A little faster. Every entry counts.", R.drawable.ic_launcher_mascot),
+internal enum class MonkeSection(val label: String, val title: String, val subtitle: String, @param:DrawableRes val art: Int) {
+    OVERVIEW("OVERVIEW", "Monke Evolution", "A little stronger. A little faster. Every entry counts.", R.drawable.mascot_overview),
     AFT("ARMY FITNESS TEST", "Primate Performance", "Five events. One stronger monke. Keep every result.", R.drawable.mascot_strength),
-    BODY("BODY COMPOSITION", "Know Your Monke", "Measurements, not guesswork. See how you change.", R.drawable.ic_launcher_mascot),
+    BODY("BODY COMPOSITION", "Know Your Monke", "Measurements, not guesswork. See how you change.", R.drawable.mascot_body),
     RUCK("RUCK TRACKER", "Ruck & Roll", "Pack on. Head up. One step at a time.", R.drawable.mascot_ruck),
     RUN("4-MILE RUN", "Monke in Motion", "Four miles. One continuous clock.", R.drawable.mascot_run),
-    SETTINGS("SETTINGS", "Base Camp", "Your units. Your targets. Your kind of monke.", R.drawable.ic_launcher_mascot),
-    ACHIEVEMENTS("ACHIEVEMENTS", "Primate Honors", "Small wins for the troop. Milestones that last.", R.drawable.mascot_strength)
+    SETTINGS("SETTINGS", "Base Camp", "Your units. Your targets. Your kind of monke.", R.drawable.mascot_settings),
+    ACHIEVEMENTS("ACHIEVEMENTS", "Primate Honors", "Small wins for the troop. Milestones that last.", R.drawable.mascot_achievements)
 }
 
 /** Illustrations support the headings; native labels and controls carry the meaning. */
@@ -35,17 +35,17 @@ internal fun MonkeArt(@DrawableRes art: Int = R.drawable.ic_launcher_mascot, siz
 @Composable
 internal fun MonkeBanner(section: MonkeSection, compact: Boolean = false) {
     val shortWindow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 500.dp
-    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-        if (compact || shortWindow) Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        if (compact || shortWindow || LocalDensity.current.fontScale > 1.3f) Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             MonkeArt(section.art, 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(section.label, style = MaterialTheme.typography.labelSmall)
                 Text(section.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             }
-        } else Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        } else Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val stacked = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.25f
+                val stacked = maxWidth < 420.dp || LocalDensity.current.fontScale > 1.25f
                 if (stacked) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -59,7 +59,7 @@ internal fun MonkeBanner(section: MonkeSection, compact: Boolean = false) {
                         Text(section.label, style = MaterialTheme.typography.labelSmall)
                         MonkeTitle(section.title)
                     }
-                    MonkeArt(section.art, if (section == MonkeSection.RUN || section == MonkeSection.RUCK) 88.dp else 112.dp)
+                    MonkeArt(section.art, 88.dp)
                 }
             }
             Text(section.subtitle, style = MaterialTheme.typography.bodyMedium)

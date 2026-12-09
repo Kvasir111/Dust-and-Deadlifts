@@ -20,7 +20,7 @@ class AchievementsTest {
     }
     @Test fun `catalog is stable unique and empty history earns nothing`() {
         val all = badges()
-        assertEquals(30, all.size)
+        assertEquals(32, all.size)
         assertTrue(all.values.none { it.earned })
         assertTrue(all.values.all { it.fraction in 0.0..1.0 })
     }
@@ -110,4 +110,28 @@ class AchievementsTest {
         val backedUp = original.copy(training = original.training.copy(lastBackupAt = 1800000000000))
         assertEquals(LocalDate.parse(trendDate(1700000000000)), badges(backedUp).getValue("backup").earnedOn)
     }
+    @Test fun `holiday badges use saved dates persist across years and revoke after edits`() {
+        val data = AppData(fitness = listOf(aft("2024-12-25"), aft("2025-01-01"), aft("2025-12-25")))
+        val earned = badges(data)
+        assertEquals(LocalDate.parse("2024-12-25"), earned.getValue("holiday_christmas").earnedOn)
+        assertEquals(LocalDate.parse("2025-01-01"), earned.getValue("holiday_new_year").earnedOn)
+        val edited = data.copy(fitness = data.fitness.map { it.copy(date = "2025-12-24") })
+        assertFalse(badges(edited).getValue("holiday_christmas").earned)
+        assertFalse(badges(edited).getValue("holiday_new_year").earned)
+        assertFalse(badges(AppData(fitness = listOf(aft("2025-12-31"), aft("2025-01-02")))).getValue("holiday_new_year").earned)
+    }
+    @Test fun `holiday workouts include practice manual and GPS but exclude incomplete sessions and measurements`() {
+        for ((date, id) in listOf("2025-12-25" to "holiday_christmas", "2025-01-01" to "holiday_new_year")) {
+            val ruck = workout(date, miles = 1.0)
+            assertTrue(badges(AppData(rucks = listOf(ruck))).getValue(id).earned)
+            assertTrue(badges(AppData(rucks = listOf(ruck.copy(session = ruck.session.copy(source = RunSource.GPS, eventType = EventType.RECORD))))).getValue(id).earned)
+            assertTrue(badges(AppData(rucks = listOf(workout(date, run = true)))).getValue(id).earned)
+            for (session in listOf(ruck.session.copy(distanceMeters = DistanceUnit.MILES.meters - 1), ruck.session.copy(running = true), ruck.session.copy(interrupted = true), ruck.session.copy(elapsedMillis = 0))) {
+                assertFalse(badges(AppData(rucks = listOf(ruck.copy(session = session)))).getValue(id).earned)
+            }
+            assertFalse(badges(AppData(rucks = listOf(workout(date, run = true, miles = 3.99)))).getValue(id).earned)
+            assertFalse(badges(AppData(body = listOf(BodyRecord(date = date, heightInches = 70.0, waistInches = 35.0)))) .getValue(id).earned)
+        }
+    }
+
 }
