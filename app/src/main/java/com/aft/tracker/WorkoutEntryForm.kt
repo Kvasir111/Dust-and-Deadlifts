@@ -50,12 +50,12 @@ internal fun WorkoutEntryForm(data: AppData, kind: WorkoutKind, existing: RuckRe
             submitted = true
             if (valid) {
                 val started = if (old != null && date == trendDate(old.startedAt)) old.startedAt else LocalDate.parse(date).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                val elapsed = if (old != null && time == formatDuration(old.elapsedMillis / 1000)) old.elapsedMillis else timeValue!! * 1000L
+                val elapsed = if (old != null && time == formatDuration(old.elapsedMillis / 1000)) old.elapsedMillis else timeValue * 1000L
                 val measurementChanged = old != null && (distanceValue != old.distanceMeters || elapsed != old.elapsedMillis || started != old.startedAt)
                 val base = old ?: RuckSession(id = UUID.randomUUID().toString(), startedAt = started,
                     plan = RuckPlan(unit, if (isRun) FOUR_MILE_METERS else data.training.course.ruckMeters, timeGoalSeconds = goalSeconds ?: if (isRun) data.training.goals.runSeconds else data.training.goals.ruckSeconds),
                     kind = kind, source = RunSource.MANUAL, requirements = data.training.course)
-                val session = base.corrected(started, distanceValue!!, elapsed, type, if (isRun) null else loadValue, terrain, notes, if (old != null) System.currentTimeMillis() else null)
+                val session = base.corrected(started, distanceValue, elapsed, type, if (isRun) null else loadValue, terrain, notes, if (old != null) System.currentTimeMillis() else null)
 
                 save(RuckRecord(session, if (existing != null && !measurementChanged) existing.finishedAt else (started + elapsed).coerceAtLeast(started)))
             }

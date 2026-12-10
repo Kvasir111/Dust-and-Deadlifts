@@ -14,18 +14,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -48,7 +43,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private var ruckRequest by mutableStateOf(0)
+    private var ruckRequest by mutableIntStateOf(0)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -79,9 +74,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val title: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    OVERVIEW("Overview", Icons.Outlined.Dashboard, Icons.Filled.Dashboard), FITNESS("AFT", Icons.Outlined.FitnessCenter, Icons.Filled.FitnessCenter),
-    BODY("Body", Icons.Outlined.Straighten, Icons.Filled.Straighten), RUCK("Track", Icons.Outlined.Hiking, Icons.Filled.Hiking), SETTINGS("Settings", Icons.Outlined.Settings, Icons.Filled.Settings)
+private enum class Tab(val title: String, val icon: Int, val selectedIcon: Int) {
+    OVERVIEW("Overview", AppIcons.Dashboard, AppIcons.DashboardFilled), FITNESS("AFT", AppIcons.FitnessCenter, AppIcons.FitnessCenterFilled),
+    BODY("Body", AppIcons.Straighten, AppIcons.StraightenFilled), RUCK("Track", AppIcons.Hiking, AppIcons.HikingFilled), SETTINGS("Settings", AppIcons.Settings, AppIcons.SettingsFilled)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -93,43 +88,52 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAchievements by rememberSaveable { mutableStateOf(false) }
+    var showTrainingLibrary by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val useMenu = LocalDensity.current.fontScale > 1.3f || windowWidth < 360.dp || windowHeight < 480.dp
     val useRail = windowWidth >= 600.dp && !useMenu
-    val mainNavigation = form == null && !showAchievements
+    val mainNavigation = form == null && !showAchievements && !showTrainingLibrary
     val navigationState = rememberWideNavigationRailState()
     LaunchedEffect(useMenu) { if (!useMenu) navigationState.collapse() }
-    val settingsDetail = tab == Tab.SETTINGS && settingsPage != null && form == null && !showAchievements
-    val badges = remember(state.data.fitness, state.data.body, state.data.rucks, state.data.training.lastBackupAt, state.data.achievementPreferences.firstBackupAt) { AchievementEngine.evaluate(state.data, vm.table) }
+    val settingsDetail = tab == Tab.SETTINGS && settingsPage != null && form == null && !showAchievements && !showTrainingLibrary
+    val badges = remember(state.data.fitness, state.data.body, state.data.rucks, state.data.eventPractice, state.data.training.lastBackupAt, state.data.achievementPreferences.firstBackupAt) { AchievementEngine.evaluate(state.data, vm.table) }
+    var practiceTab by rememberSaveable { mutableStateOf(false) }
     var restoreConfirm by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let(vm::export) }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> uri?.let(vm::exportCsv) }
-    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::restore) }
+    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::previewImport) }
     val openForm: (String, String?) -> Unit = { type, id -> editId = id; form = type }
-    LaunchedEffect(notificationRequest) { if (notificationRequest > 0) { tab = Tab.RUCK; form = null; showAchievements = false } }
+    LaunchedEffect(notificationRequest) { if (notificationRequest > 0) { tab = Tab.RUCK; form = null; showAchievements = false; showTrainingLibrary = false } }
 
     LaunchedEffect(state.message) {
         state.message?.let {
-            if (it == "AFT saved" || it == "Measurements saved") form = null
+            if (it == "AFT saved" || it == "Measurements saved" || it == "Event practice saved") form = null
+            val undoId = state.undoId
             vm.clearMessage()
-            scope.launch { snackbar.showSnackbar(it) }
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                val result = snackbar.showSnackbar(it, actionLabel = if (undoId != null) "Undo" else null, duration = SnackbarDuration.Short)
+                if (result == SnackbarResult.ActionPerformed && undoId != null) vm.undoDelete(undoId)
+            }
         }
     }
+    BackHandler(showTrainingLibrary) { showTrainingLibrary = false }
     BackHandler(showAchievements) { showAchievements = false }
     BackHandler(form != null && !state.busy) { form = null }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(title = { Text(if (form != null) (if (editId == null) "New " else "Edit ") + (if (form == "fitness") "AFT" else "measurements") else if (showAchievements) "Achievements" else if (settingsDetail) "Settings" else if (useMenu) "Dust & DL" else "Dust & Deadlifts", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            TopAppBar(title = { Text(if (form != null) (if (editId == null) "New " else "Edit ") + (when (form) { "fitness" -> "AFT"; "practice" -> "event practice"; else -> "measurements" }) else if (showTrainingLibrary) (if (useMenu) "Training" else "Training library") else if (showAchievements) "Achievements" else if (settingsDetail) "Settings" else if (useMenu) "Dust & DL" else "Dust & Deadlifts", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    if (showAchievements) IconButton(onClick = { showAchievements = false }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
-                    else if (form != null) IconButton(onClick = { form = null }, enabled = !state.busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Cancel entry") }
-                    else if (settingsDetail) IconButton(onClick = { settingsPage = null }, enabled = !state.busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back to settings") }
-                    else if (useMenu) IconButton(onClick = { scope.launch { navigationState.expand() } }) { Icon(Icons.Outlined.Menu, "Open navigation") }
+                    if (showTrainingLibrary) IconButton(onClick = { showTrainingLibrary = false }) { AppIcon(AppIcons.ArrowBack, "Back from training library") }
+                    else if (showAchievements) IconButton(onClick = { showAchievements = false }) { AppIcon(AppIcons.ArrowBack, "Back") }
+                    else if (form != null) IconButton(onClick = { form = null }, enabled = !state.busy) { AppIcon(AppIcons.ArrowBack, "Cancel entry") }
+                    else if (settingsDetail) IconButton(onClick = { settingsPage = null }, enabled = !state.busy) { AppIcon(AppIcons.ArrowBack, "Back to settings") }
+                    else if (useMenu) IconButton(onClick = { scope.launch { navigationState.expand() } }) { AppIcon(AppIcons.Menu, "Open navigation") }
                 }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface))
         },
         bottomBar = {
@@ -148,17 +152,19 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
                         Text(state.fatalError!!)
                         PrimaryButton(onClick = { restoreConfirm = true }, enabled = !state.busy) { Text("Restore backup") }
                     }
+                    showTrainingLibrary -> TrainingLibraryScreen()
                     showAchievements -> AchievementsScreen(badges)
                     else -> key(form, editId) {
                         when (form) {
                             "fitness" -> FitnessForm(state.data.profile.let { if (state.data.training.course.combatAft) it.copy(standard = Standard.COMBAT) else it }, state.data.fitness.find { it.id == editId }, vm.table, state.busy, vm::save)
+                            "practice" -> EventPracticeForm(state.data.profile, state.data.eventPractice.find { it.id == editId }, vm.table, state.busy, vm::save)
                             "body" -> BodyForm(state.data.profile, state.data.body.find { it.id == editId }, state.busy, vm::save)
                             else -> when (tab) {
-                                Tab.OVERVIEW -> Overview(state.data, vm.table, badges, { showAchievements = true }, { tab = Tab.FITNESS; openForm("fitness", null) }, { tab = Tab.BODY; openForm("body", null) }, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, state.busy, vm::training, { tab = Tab.SETTINGS; settingsPage = SettingsPage.GOALS })
-                                Tab.FITNESS -> FitnessHistory(state.data.fitness, vm.table, { openForm("fitness", null) }, { openForm("fitness", it) }, { deleteId = it }, state.busy)
+                                Tab.OVERVIEW -> Overview(state.data, vm.table, badges, { showAchievements = true }, { tab = Tab.FITNESS; openForm("fitness", null) }, { tab = Tab.BODY; openForm("body", null) }, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, state.busy, vm::training, { tab = Tab.SETTINGS; settingsPage = SettingsPage.GOALS }, { showTrainingLibrary = true })
+                                Tab.FITNESS -> FitnessHistory(state.data.fitness, vm.table, { openForm("fitness", null) }, { openForm("fitness", it) }, { deleteId = it }, state.busy, state.data.eventPractice, practiceTab, { practiceTab = it }, { openForm("practice", null) }, { openForm("practice", it) })
                                 Tab.BODY -> BodyHistory(state.data.body, state.data.profile.metric, { openForm("body", null) }, { openForm("body", it) }, { deleteId = it }, state.busy)
                                 Tab.RUCK -> TrainingScreen(state.data, state.busy, vm::deleteRuck, vm::saveWorkout, vm::report, notificationRequest)
-                                Tab.SETTINGS -> Settings(state.data.profile, state.busy, vm::profile, vm::appearance, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, { if (state.data.activeRuck != null) vm.report("Finish or discard your active workout before restoring a backup.") else restoreConfirm = true }, state.data.training, vm::training, { csv.launch("dust-and-deadlifts-history-${LocalDate.now()}.csv") }, state.data.achievementPreferences.celebrations, vm::achievementCelebrations, settingsPage, { settingsPage = it })
+                                Tab.SETTINGS -> Settings(state.data.profile, state.busy, vm::profile, vm::appearance, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, { if (state.data.activeRuck != null) vm.report("Finish or discard your active workout before restoring a backup.") else restoreConfirm = true }, state.data.training, vm::training, { csv.launch("dust-and-deadlifts-history-${LocalDate.now()}.csv") }, state.data.achievementPreferences.celebrations, vm::achievementCelebrations, settingsPage, { settingsPage = it }, state.recoveryAvailable, vm::previewRecovery, { showTrainingLibrary = true })
                             }
                         }
                     }
@@ -168,28 +174,30 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     }
     if (useMenu && mainNavigation && !settingsDetail) ModalWideNavigationRail(
         state = navigationState, hideOnCollapse = true,
-        header = { IconButton(onClick = { scope.launch { navigationState.collapse() } }) { Icon(Icons.Outlined.Close, "Close navigation") } }
+        header = { IconButton(onClick = { scope.launch { navigationState.collapse() } }) { AppIcon(AppIcons.Close, "Close navigation") } }
     ) {
         NavigationItems(tab, true) { selected -> tab = selected; settingsPage = null; scope.launch { navigationState.collapse() } }
     }
     val newBadges = AchievementEngine.unseen(state.data, badges)
     if (!state.loading && state.fatalError == null && state.data.activeRuck == null && newBadges.isNotEmpty()) {
         AchievementCelebration(newBadges, state.busy, { vm.acknowledgeAchievements(newBadges.map { it.definition.id }.toSet()) }, {
-            vm.acknowledgeAchievements(newBadges.map { it.definition.id }.toSet()); form = null; showAchievements = true
+            vm.acknowledgeAchievements(newBadges.map { it.definition.id }.toSet()); form = null; showTrainingLibrary = false; showAchievements = true
         })
     }
-    if (deleteId != null) AlertDialog(onDismissRequest = { deleteId = null }, title = { Text("Delete this record?") }, text = { Text("This removes the entry from your history. Export a backup first if you want to keep a copy.") },
+    if (deleteId != null) AlertDialog(onDismissRequest = { deleteId = null }, title = { Text("Delete this record?") }, text = { Text("This removes the entry from your history. You can undo it from the confirmation message.") },
         confirmButton = { TextButton(onClick = { deleteId?.let(vm::delete); deleteId = null }) { Text("Delete") } }, dismissButton = { TextButton(onClick = { deleteId = null }) { Text("Cancel") } })
-    if (restoreConfirm) AlertDialog(onDismissRequest = { restoreConfirm = false }, title = { Text("Restore a backup?") }, text = { Text("Choose a Dust & Deadlifts JSON backup. A valid backup replaces all current records and your profile. Export your current data first if you want to keep it.") },
+    if (restoreConfirm) AlertDialog(onDismissRequest = { restoreConfirm = false }, title = { Text("Restore a backup?") }, text = { Text("Choose a JSON backup to preview its records. Then choose Merge or Replace. Nothing changes until you confirm.") },
         confirmButton = { TextButton(onClick = { restoreConfirm = false; restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Choose backup") } }, dismissButton = { TextButton(onClick = { restoreConfirm = false }) { Text("Cancel") } })
+    state.importPreview?.let { preview -> ImportPreviewDialog(state.data, preview, state.busy, state.fatalError != null, vm::cancelImport, vm::confirmImport) }
+
 }
 
 @Composable
 private fun NavigationItems(selectedTab: Tab, expanded: Boolean, select: (Tab) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Tab.entries.forEach { item ->
-            WideNavigationRailItem(selected = selectedTab == item, onClick = { select(item) }, railExpanded = expanded,
-                icon = { Icon(if (selectedTab == item) item.selectedIcon else item.icon, null) },
+            WideNavigationRailItem(modifier = Modifier.testTag("navigation.${item.name}"), selected = selectedTab == item, onClick = { select(item) }, railExpanded = expanded,
+                icon = { AppIcon(if (selectedTab == item) item.selectedIcon else item.icon, null) },
                 label = { Text(item.title, fontWeight = if (selectedTab == item) FontWeight.Bold else FontWeight.Medium) })
         }
     }
@@ -199,8 +207,8 @@ private fun NavigationItems(selectedTab: Tab, expanded: Boolean, select: (Tab) -
 private fun BottomNavigation(selectedTab: Tab, select: (Tab) -> Unit) {
     ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Tab.entries.forEach { item ->
-            ShortNavigationBarItem(selected = selectedTab == item, onClick = { select(item) },
-                icon = { Icon(if (selectedTab == item) item.selectedIcon else item.icon, null) },
+            ShortNavigationBarItem(modifier = Modifier.testTag("navigation.${item.name}"), selected = selectedTab == item, onClick = { select(item) },
+                icon = { AppIcon(if (selectedTab == item) item.selectedIcon else item.icon, null) },
                 label = { Text(item.title, fontWeight = if (selectedTab == item) FontWeight.Bold else FontWeight.Medium) })
         }
     }
@@ -239,14 +247,15 @@ internal fun Metric(value: String, caption: String) {
 }
 
 @Composable
-private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgress>, achievements: () -> Unit, newFitness: () -> Unit, newBody: () -> Unit, export: () -> Unit, busy: Boolean, saveTraining: (TrainingPreferences) -> Unit, requirements: () -> Unit) = Page {
+private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgress>, achievements: () -> Unit, newFitness: () -> Unit, newBody: () -> Unit, export: () -> Unit, busy: Boolean, saveTraining: (TrainingPreferences) -> Unit, requirements: () -> Unit, trainingLibrary: () -> Unit) = Page {
     MonkeBanner(MonkeSection.OVERVIEW)
     HolidayGreeting()
     UpdateBanner()
     ReadinessPanel(data, table, busy, saveTraining, requirements)
     TextButton(onClick = achievements, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Outlined.EmojiEvents, null); Spacer(Modifier.width(8.dp)); Text("Achievements · ${badges.count { it.earned }} / ${badges.size}")
+        AppIcon(AppIcons.EmojiEvents, null); Spacer(Modifier.width(8.dp)); Text("Achievements · ${badges.count { it.earned }} / ${badges.size}")
     }
+    TrainingLibraryEntry(trainingLibrary)
     TrendsPanel(data, table)
     BackupReminder(data, export)
     val fitness = data.fitness.sortedByDescending { it.date }
@@ -261,7 +270,7 @@ private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgres
                 if (r.age != fitness[1].age || r.standard != fitness[1].standard) Text("Scoring age or standard differs between tests.", style = MaterialTheme.typography.bodySmall)
             }
         } ?: Text("Log your first AFT to see your score.")
-        PrimaryButton(onClick = newFitness, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("Log an AFT") }
+        PrimaryButton(onClick = newFitness, modifier = Modifier.fillMaxWidth()) { AppIcon(AppIcons.Add, null); Spacer(Modifier.width(8.dp)); Text("Log an AFT") }
     }
     Panel("LATEST BODY MEASUREMENTS") {
         body.firstOrNull()?.let { r ->
@@ -269,7 +278,7 @@ private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgres
             Status(if (r.meetsThreshold) "Below 0.55 threshold" else "At or above 0.55 threshold", r.meetsThreshold)
             if (body.size > 1) Text("${decimal(r.ratio - body[1].ratio, 3)} ratio change from previous entry")
         } ?: Text("Log height and waist to start your trend.")
-        SecondaryButton(onClick = newBody, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("Log measurements") }
+        SecondaryButton(onClick = newBody, modifier = Modifier.fillMaxWidth()) { AppIcon(AppIcons.Add, null); Spacer(Modifier.width(8.dp)); Text("Log measurements") }
     }
 }
 
@@ -278,39 +287,47 @@ internal fun Status(text: String, good: Boolean) {
     Surface(color = if (good) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val color = if (good) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
-            Icon(if (good) Icons.Outlined.CheckCircle else Icons.Outlined.Info, null, Modifier.size(18.dp), tint = color)
+            AppIcon(if (good) AppIcons.CheckCircle else AppIcons.Info, null, Modifier.size(18.dp), tint = color)
             Text(text, style = MaterialTheme.typography.labelLarge, color = color)
         }
     }
 }
 
 @Composable
-private fun FitnessHistory(records: List<FitnessRecord>, table: ScoreTable, add: () -> Unit, edit: (String) -> Unit, delete: (String) -> Unit, busy: Boolean) = Page {
+private fun FitnessHistory(records: List<FitnessRecord>, table: ScoreTable, add: () -> Unit, edit: (String) -> Unit, delete: (String) -> Unit, busy: Boolean, practice: List<EventPractice>, practiceTab: Boolean, selectPractice: (Boolean) -> Unit, addPractice: () -> Unit, editPractice: (String) -> Unit) = Page(scrollKey = practiceTab) {
     MonkeBanner(MonkeSection.AFT, compact = true)
-    PrimaryButton(onClick = add, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Log an AFT") }
-    if (records.isEmpty()) MonkeEmpty("Every monke starts somewhere", "Log your first practice or record AFT. Your five-event history starts here.")
-    records.sortedByDescending { it.date }.forEach { r ->
-        Panel(r.date) {
-            Text("${r.eventType.label} · ${r.standard.label} · age ${r.age}")
-            Metric("${table.scores(r).sum()} / 500", "Total score")
-            Status(if (table.passes(r)) "Meets AFT standard" else "Below AFT standard", table.passes(r))
-            Details("Event breakdown", r.id) {
-                Event.entries.forEachIndexed { i, event ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(event.label, style = MaterialTheme.typography.bodyMedium)
-                            Text("${if (event.timed) formatTime(r.results[i]) else r.results[i]} ${if (event.timed) "" else event.unit}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text("${table.scores(r)[i]} pts", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-                Text(r.tableVersion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (r.notes.isNotBlank()) Text(r.notes)
-            }
-            RecordActions({ edit(r.id) }, { delete(r.id) }, busy)
-        }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = !practiceTab, onClick = { selectPractice(false) }, label = { Text("Full tests") })
+        FilterChip(selected = practiceTab, onClick = { selectPractice(true) }, label = { Text("Event practice") })
     }
-    Details("About AFT scoring") { Text("Standard five-event tests only. Profile exemptions and alternate aerobic events are not scored in this version.", style = MaterialTheme.typography.bodyMedium) }
+    if (practiceTab) {
+        PracticeHistory(practice, table, busy, addPractice, editPractice, delete)
+    } else {
+        PrimaryButton(onClick = add, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Log an AFT") }
+        if (records.isEmpty()) MonkeEmpty("Every monke starts somewhere", "Log your first practice or record AFT. Your five-event history starts here.")
+        records.sortedByDescending { it.date }.forEach { r ->
+            Panel(r.date) {
+                Text("${r.eventType.label} · ${r.standard.label} · age ${r.age}")
+                Metric("${table.scores(r).sum()} / 500", "Total score")
+                Status(if (table.passes(r)) "Meets AFT standard" else "Below AFT standard", table.passes(r))
+                Details("Event breakdown", r.id) {
+                    Event.entries.forEachIndexed { i, event ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(event.label, style = MaterialTheme.typography.bodyMedium)
+                                Text("${if (event.timed) formatTime(r.results[i]) else r.results[i]} ${if (event.timed) "" else event.unit}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("${table.scores(r)[i]} pts", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                    Text(r.tableVersion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (r.notes.isNotBlank()) Text(r.notes)
+                }
+                RecordActions({ edit(r.id) }, { delete(r.id) }, busy)
+            }
+        }
+        Details("About AFT scoring") { Text("Standard five-event tests only. Profile exemptions and alternate aerobic events are not scored in this version.", style = MaterialTheme.typography.bodyMedium) }
+    }
 }
 
 @Composable
@@ -404,7 +421,7 @@ private fun FitnessForm(profile: Profile, existing: FitnessRecord?, table: Score
     val parsed = Event.entries.mapIndexed { i, e -> if (e.timed) parseTime(values[i]) else values[i].toIntOrNull()?.takeIf { it in 0..1000 } }
     val ageNumber = age.toIntOrNull()?.takeIf { it in 17..120 }
     val valid = validDate(date) && ageNumber != null && parsed.all { it != null }
-    val preview = if (valid) FitnessRecord(existing?.id ?: "preview", date, ageNumber!!, standard, parsed.filterNotNull(), notes) else null
+    val preview = if (valid) FitnessRecord(existing?.id ?: "preview", date, ageNumber, standard, parsed.filterNotNull(), notes) else null
     Page {
         Text("Enter the raw results. Points calculate from your scoring standard and age on the test date.")
         EventTypePicker(eventType, { eventType = it }, !busy)
@@ -424,7 +441,7 @@ private fun FitnessForm(profile: Profile, existing: FitnessRecord?, table: Score
             Status(if (table.passes(r)) "Meets AFT standard" else "Below AFT standard", table.passes(r))
         } }
         if (submitted && !valid) Text("Check the highlighted fields above.", color = MaterialTheme.colorScheme.error)
-        PrimaryButton(onClick = { submitted = true; if (valid) save(FitnessRecord(id = existing?.id ?: java.util.UUID.randomUUID().toString(), date = date, age = ageNumber!!, standard = standard, results = parsed.filterNotNull(), notes = notes, eventType = eventType)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save AFT") }
+        PrimaryButton(onClick = { submitted = true; if (valid) save(FitnessRecord(id = existing?.id ?: java.util.UUID.randomUUID().toString(), date = date, age = ageNumber, standard = standard, results = parsed.filterNotNull(), notes = notes, eventType = eventType)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save AFT") }
         Text("Scoring tables effective June 1, 2025. This personal tracker does not submit results to Army systems.", style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -473,6 +490,6 @@ private fun BodyForm(profile: Profile, existing: BodyRecord?, busy: Boolean, sav
             Text("The display rounds to three decimals. Threshold feedback uses the calculation before display rounding.", style = MaterialTheme.typography.bodySmall)
         }
         if (submitted && !valid) Text("Check the highlighted fields above.", color = MaterialTheme.colorScheme.error)
-        PrimaryButton(onClick = { submitted = true; if (valid) save(BodyRecord(id = existing?.id ?: java.util.UUID.randomUUID().toString(), date = date, heightInches = h!!, waistInches = w!!, weightPounds = mass, bodyFatPercent = bf, notes = notes, eventType = eventType)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save measurements") }
+        PrimaryButton(onClick = { submitted = true; if (valid) save(BodyRecord(id = existing?.id ?: java.util.UUID.randomUUID().toString(), date = date, heightInches = h, waistInches = w, weightPounds = mass, bodyFatPercent = bf, notes = notes, eventType = eventType)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save measurements") }
     }
 }

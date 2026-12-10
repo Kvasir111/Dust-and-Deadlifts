@@ -18,7 +18,7 @@ import org.json.JSONObject
 
 object DataCodec {
     fun encode(data: AppData): String = JSONObject().apply {
-        put("schemaVersion", 5)
+        put("schemaVersion", 6)
         put("achievements", JSONObject().apply {
             put("celebrations", data.achievementPreferences.celebrations); put("initialized", data.achievementPreferences.initialized)
             put("seenIds", JSONArray(data.achievementPreferences.seenIds.sorted()))
@@ -33,6 +33,10 @@ object DataCodec {
             put("eventType", r.eventType.name); put("id", r.id); put("date", r.date); put("age", r.age); put("standard", r.standard.name)
             put("results", JSONArray(r.results)); put("notes", r.notes); put("tableVersion", r.tableVersion)
         }) } })
+        put("eventPractice", JSONArray().apply { data.eventPractice.forEach { r -> put(JSONObject().apply {
+            put("id", r.id); put("date", r.date); put("age", r.age); put("standard", r.standard.name)
+            put("event", r.event.name); put("result", r.result); put("notes", r.notes); put("tableVersion", r.tableVersion)
+        }) } })
         put("body", JSONArray().apply { data.body.forEach { r -> put(JSONObject().apply {
             put("eventType", r.eventType.name); put("id", r.id); put("date", r.date); put("heightInches", r.heightInches); put("waistInches", r.waistInches)
             put("weightPounds", r.weightPounds ?: JSONObject.NULL); put("bodyFatPercent", r.bodyFatPercent ?: JSONObject.NULL); put("notes", r.notes)
@@ -46,7 +50,7 @@ object DataCodec {
     fun decode(text: String): AppData {
         val json = JSONObject(text)
         val version = json.getInt("schemaVersion")
-        require(version in 1..5) { "Unsupported backup version" }
+        require(version in 1..6) { "Unsupported backup version" }
         if (version >= 2) require(json.has("rucks") && json.has("activeRuck")) { "Incomplete ruck backup" }
         if (version >= 4) require(json.has("training")) { "Incomplete training backup" }
         if (version >= 5) require(json.has("achievements")) { "Incomplete achievement backup" }
@@ -70,6 +74,14 @@ object DataCodec {
                     require(it.tableVersion == ScoreTable.VERSION && it.notes.length <= 2000 && it.id.length in 1..100)
                 }
         }
+        if (version >= 6) require(json.has("eventPractice")) { "Incomplete event practice backup" }
+        val practice = if (json.has("eventPractice")) json.getJSONArray("eventPractice").objects().map { r ->
+            EventPractice(r.getString("id"), r.getString("date"), r.getInt("age"), Standard.valueOf(r.getString("standard")),
+                Event.valueOf(r.getString("event")), r.getInt("result"), r.getString("notes"), r.getString("tableVersion")).also {
+                require(validDate(it.date) && it.age in 17..120 && validPracticeResult(it.event, it.result))
+                require(it.notes.length <= 2000 && it.id.length in 1..100 && it.tableVersion == ScoreTable.VERSION)
+            }
+        } else emptyList()
         val body = json.getJSONArray("body").objects().map { r ->
             BodyRecord(r.getString("id"), r.getString("date"), r.getDouble("heightInches"), r.getDouble("waistInches"),
                 r.nullableDouble("weightPounds"), r.nullableDouble("bodyFatPercent"), r.getString("notes"), EventType.valueOf(r.optString("eventType", "UNSPECIFIED"))).also {
@@ -85,19 +97,21 @@ object DataCodec {
             }
         }.orEmpty()
         val active = if (json.has("activeRuck") && !json.isNull("activeRuck")) RuckCodec.decode(json.getJSONObject("activeRuck")) else null
-        require((fitness.map { it.id } + body.map { it.id } + rucks.map { it.session.id } + listOfNotNull(active?.id)).let { it.size == it.toSet().size }) { "Duplicate record IDs" }
-        return AppData(profile, fitness, body, rucks, active, training, achievements)
+        require((practice.map { it.id } + fitness.map { it.id } + body.map { it.id } + rucks.map { it.session.id } + listOfNotNull(active?.id)).let { it.size == it.toSet().size }) { "Duplicate record IDs" }
+        return AppData(profile, fitness, body, rucks, active, training, achievements, practice)
     }
 
     private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
     private fun JSONObject.nullableDouble(key: String) = if (isNull(key)) null else getDouble(key)
 }
 
-data class TrackerState(val data: AppData = AppData(), val loading: Boolean = true, val busy: Boolean = false, val fatalError: String? = null, val message: String? = null)
+data class TrackerState(val data: AppData = AppData(), val loading: Boolean = true, val busy: Boolean = false, val fatalError: String? = null, val message: String? = null, val undoId: String? = null, val importPreview: ImportPreview? = null, val recoveryAvailable: Boolean = false)
 
 class TrackerRepository private constructor(private val application: Application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val file = AtomicFile(File(application.filesDir, "tracker.json"))
+    private val recovery = AtomicFile(File(application.filesDir, "before-import.json"))
+    private val deletions = linkedMapOf<String, RecordBatch>()
     private val mutex = Mutex()
     private val mutable = MutableStateFlow(TrackerState())
     val state = mutable.asStateFlow()
@@ -111,26 +125,31 @@ class TrackerRepository private constructor(private val application: Application
                     if (next.achievementPreferences != original.achievementPreferences) write(next)
                     next
                 }
-                .onSuccess { mutable.value = TrackerState(data = it, loading = false) }
+                .onSuccess { mutable.value = TrackerState(data = it, loading = false, recoveryAvailable = recovery.baseFile.exists()) }
                 .onFailure { mutable.value = TrackerState(loading = false, fatalError = "Saved data could not be read. Your file has been preserved. Restore a valid backup to continue.") }
         }
     }
 
-    fun clearMessage() { mutable.value = mutable.value.copy(message = null) }
-    fun report(message: String) { mutable.value = mutable.value.copy(message = message) }
+    fun clearMessage() { mutable.value = mutable.value.copy(message = null, undoId = null) }
+    fun report(message: String) { mutable.value = mutable.value.copy(message = message, undoId = null) }
 
-    private fun update(success: String, restore: Boolean = false, change: (AppData) -> AppData) {
+    private fun update(success: String, restore: Boolean = false, undoable: Boolean = false, change: (AppData) -> AppData) {
         if (mutable.value.loading || mutable.value.busy || (mutable.value.fatalError != null && !restore)) return
         mutable.value = mutable.value.copy(busy = true)
         scope.launch {
             mutex.withLock {
                 runCatching {
-                    val next = change(mutable.value.data)
+                    val previous = mutable.value.data
+                    val next = change(previous)
                     // Validate before persisting; AtomicFile keeps the old copy on failure.
                     DataCodec.decode(DataCodec.encode(next))
                     write(next)
-                    next
-                }.onSuccess { mutable.value = mutable.value.copy(data = it, loading = false, busy = false, fatalError = null, message = success.takeIf { it.isNotEmpty() }) }
+                    val undoId = if (undoable) java.util.UUID.randomUUID().toString().also { token ->
+                        deletions[token] = removedRecords(previous, next)
+                        while (deletions.size > 20) deletions.remove(deletions.keys.first())
+                    } else null
+                    next to undoId
+                }.onSuccess { mutable.value = mutable.value.copy(data = it.first, loading = false, busy = false, fatalError = null, message = success.takeIf { it.isNotEmpty() }, undoId = it.second, recoveryAvailable = recovery.baseFile.exists(), importPreview = if (restore) null else mutable.value.importPreview) }
                     .onFailure { mutable.value = mutable.value.copy(busy = false, message = if (restore) "Could not restore this backup. Choose a valid Dust & Deadlifts JSON file. Your previous data is intact." else "Could not save. Your previous data is intact.") }
             }
         }
@@ -140,7 +159,9 @@ class TrackerRepository private constructor(private val application: Application
     fun save(record: BodyRecord) = update("Measurements saved") { it.copy(body = it.body.filterNot { r -> r.id == record.id } + record) }
     fun profile(profile: Profile) = update("Profile saved") { it.copy(profile = profile) }
     fun appearance(mode: AppearanceMode) = update("Appearance saved") { it.copy(profile = it.profile.copy(appearance = mode)) }
-    fun delete(id: String) = update("Record deleted") { it.copy(fitness = it.fitness.filterNot { r -> r.id == id }, body = it.body.filterNot { r -> r.id == id }) }
+    fun delete(id: String) = update("Record deleted", undoable = true) { it.copy(fitness = it.fitness.filterNot { r -> r.id == id }, body = it.body.filterNot { r -> r.id == id }, eventPractice = it.eventPractice.filterNot { r -> r.id == id }) }
+    fun save(record: EventPractice) = update("Event practice saved") { it.copy(eventPractice = it.eventPractice.filterNot { r -> r.id == record.id } + record) }
+    fun undoDelete(token: String) = update("Record restored") { restoreDeleted(it, requireNotNull(deletions[token])) }
     fun saveRun(record: RuckRecord) = update("Four-mile run saved") { require(record.session.kind == WorkoutKind.FOUR_MILE_RUN && record.session.source == RunSource.MANUAL); it.copy(rucks = it.rucks + record) }
     fun saveWorkout(record: RuckRecord) = update("Workout saved") { data ->
         data.withWorkout(record)
@@ -155,7 +176,7 @@ class TrackerRepository private constructor(private val application: Application
         data.copy(achievementPreferences = data.achievementPreferences.copy(celebrations = enabled,
             seenIds = data.achievementPreferences.seenIds + AchievementEngine.evaluate(data, table).filter { it.earned }.map { it.definition.id }))
     }
-    fun deleteRuck(id: String) = update("Ruck deleted") { it.copy(rucks = it.rucks.filterNot { r -> r.session.id == id }) }
+    fun deleteRuck(id: String) = update("Workout deleted", undoable = true) { it.copy(rucks = it.rucks.filterNot { r -> r.session.id == id }) }
 
     /** The foreground service and UI share one writer and one state stream. */
     suspend fun ruck(persist: Boolean = true, change: (AppData) -> AppData) = mutex.withLock {
@@ -169,7 +190,7 @@ class TrackerRepository private constructor(private val application: Application
         scope.launch {
             runCatching {
                 ruck { data -> data.copy(activeRuck = data.activeRuck?.let { if (it.running) it.copy(running = false, pauseCount = it.pauseCount + if (it.canPause()) 1 else 0, interrupted = it.interrupted || !it.canPause(), gpsStatus = "Tracking stopped. Interrupted runs cannot be resumed.") else it }) }
-            }
+            }.getOrElse { /* The saved checkpoint remains available for recovery. */ }
         }
     }
 
@@ -199,22 +220,52 @@ class TrackerRepository private constructor(private val application: Application
         }
     }
 
-    fun restore(uri: Uri) = update("Backup restored", restore = true) { current ->
-        check(current.activeRuck == null) { "Finish or discard the active ruck before restoring" }
-        val resolver = application.contentResolver
-        val text = requireNotNull(resolver.openInputStream(uri)).use { stream ->
-            val output = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = stream.read(buffer)
-                if (count < 0) break
-                require(output.size() + count <= 5_000_000) { "Backup too large" }
-                output.write(buffer, 0, count)
+    fun previewImport(uri: Uri) = loadImport { requireNotNull(application.contentResolver.openInputStream(uri)) }
+    fun previewRecovery() = loadImport { recovery.openRead() }
+    fun cancelImport() { mutable.value = mutable.value.copy(importPreview = null) }
+
+    private fun loadImport(open: () -> java.io.InputStream) {
+        if (mutable.value.loading || mutable.value.busy) return
+        if (mutable.value.data.activeRuck != null) { report("Finish or discard your active workout before importing."); return }
+        mutable.value = mutable.value.copy(busy = true)
+        scope.launch {
+            mutex.withLock {
+                runCatching {
+                    val text = open().use { stream ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            require(output.size() + count <= 5_000_000) { "Backup too large" }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toString("UTF-8")
+                    }
+                    DataCodec.decode(text)
+                }.onSuccess { mutable.value = mutable.value.copy(busy = false, importPreview = ImportPreview(it)) }
+                    .onFailure { mutable.value = mutable.value.copy(busy = false, message = "Could not read this backup. Choose a valid Dust & Deadlifts JSON file. Your data is unchanged.") }
             }
-            output.toString("UTF-8")
         }
-        val decoded = recoverRuck(DataCodec.decode(text))
-        AchievementEngine.baseline(decoded.copy(achievementPreferences = decoded.achievementPreferences.copy(initialized = false)), table)
+    }
+
+    fun confirmImport(mode: ImportMode) {
+        val preview = mutable.value.importPreview ?: return
+        update(if (mode == ImportMode.MERGE) "Backup merged" else "Backup restored", restore = true) { current ->
+            check(current.activeRuck == null)
+            check(mode == ImportMode.REPLACE || mutable.value.fatalError == null)
+            val imported = if (mode == ImportMode.MERGE) mergeRecords(current, preview.data).data else recoverRuck(preview.data)
+            // Keep a recoverable copy before changing current data. Failure aborts the import.
+            if (mutable.value.fatalError == null) {
+                val stream = recovery.startWrite()
+                try { stream.write(DataCodec.encode(current).toByteArray(Charsets.UTF_8)); recovery.finishWrite(stream) }
+                catch (error: Exception) { recovery.failWrite(stream); throw error }
+            } else if (file.baseFile.exists()) {
+                file.openRead().use { input -> File(application.filesDir, "unreadable-before-import.json").outputStream().use { input.copyTo(it) } }
+            }
+            val next = AchievementEngine.baseline(imported.copy(achievementPreferences = imported.achievementPreferences.copy(initialized = false)), table)
+            next
+        }
     }
 
     private fun recoverRuck(data: AppData) = data.copy(activeRuck = data.activeRuck?.copy(running = false, pauseCount = data.activeRuck.pauseCount + if (data.activeRuck.running && data.activeRuck.canPause()) 1 else 0, interrupted = !data.activeRuck.canPause() || data.activeRuck.interrupted, gpsStatus = if (!data.activeRuck.canPause()) "Event interrupted. Save as incomplete or discard and start again." else "Recovered paused ruck. Resume to continue GPS tracking."))
@@ -246,5 +297,10 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
     fun deleteRuck(id: String) = repository.deleteRuck(id)
     fun export(uri: Uri) = repository.export(uri)
     fun exportCsv(uri: Uri) = repository.export(uri, csv = true)
-    fun restore(uri: Uri) = repository.restore(uri)
+    fun previewImport(uri: Uri) = repository.previewImport(uri)
+    fun previewRecovery() = repository.previewRecovery()
+    fun cancelImport() = repository.cancelImport()
+    fun confirmImport(mode: ImportMode) = repository.confirmImport(mode)
+    fun undoDelete(token: String) = repository.undoDelete(token)
+    fun save(record: EventPractice) = repository.save(record)
 }

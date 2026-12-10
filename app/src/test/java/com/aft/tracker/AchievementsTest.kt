@@ -20,7 +20,7 @@ class AchievementsTest {
     }
     @Test fun `catalog is stable unique and empty history earns nothing`() {
         val all = badges()
-        assertEquals(32, all.size)
+        assertEquals(38, all.size)
         assertTrue(all.values.none { it.earned })
         assertTrue(all.values.all { it.fraction in 0.0..1.0 })
     }
@@ -121,7 +121,9 @@ class AchievementsTest {
         assertFalse(badges(AppData(fitness = listOf(aft("2025-12-31"), aft("2025-01-02")))).getValue("holiday_new_year").earned)
     }
     @Test fun `holiday workouts include practice manual and GPS but exclude incomplete sessions and measurements`() {
-        for ((date, id) in listOf("2025-12-25" to "holiday_christmas", "2025-01-01" to "holiday_new_year")) {
+        for (holiday in Holiday.entries) {
+            val date = holiday.dateIn(2025).toString()
+            val id = holiday.badgeId
             val ruck = workout(date, miles = 1.0)
             assertTrue(badges(AppData(rucks = listOf(ruck))).getValue(id).earned)
             assertTrue(badges(AppData(rucks = listOf(ruck.copy(session = ruck.session.copy(source = RunSource.GPS, eventType = EventType.RECORD))))).getValue(id).earned)
@@ -131,6 +133,27 @@ class AchievementsTest {
             }
             assertFalse(badges(AppData(rucks = listOf(workout(date, run = true, miles = 3.99)))).getValue(id).earned)
             assertFalse(badges(AppData(body = listOf(BodyRecord(date = date, heightInches = 70.0, waistInches = 35.0)))) .getValue(id).earned)
+        }
+    }
+
+    @Test fun `all seasonal badges use earliest saved holiday and revoke with records`() {
+        for (holiday in Holiday.entries) {
+            val first = holiday.dateIn(2024)
+            val data = AppData(fitness = listOf(aft(holiday.dateIn(2025).toString()), aft(first.toString())))
+            assertEquals(first, badges(data).getValue(holiday.badgeId).earnedOn)
+            assertFalse(badges(data.copy(fitness = data.fitness.map { it.copy(date = LocalDate.parse(it.date).plusDays(1).toString()) })).getValue(holiday.badgeId).earned)
+            assertFalse(badges(data.copy(fitness = emptyList())).getValue(holiday.badgeId).earned)
+        }
+    }
+
+    @Test fun `individual event practice earns only the matching seasonal badge`() {
+        for (holiday in Holiday.entries) {
+            val practice = EventPractice(date = holiday.dateIn(2025).toString(), age = 25,
+                standard = Standard.GENERAL_MALE, event = Event.HRP, result = 20)
+            val earned = badges(AppData(eventPractice = listOf(practice))).values.filter { it.earned }
+            assertEquals(listOf(holiday.badgeId), earned.map { it.definition.id })
+            assertFalse(badges(AppData(eventPractice = listOf(practice.copy(date = holiday.dateIn(2025).plusDays(1).toString())))).getValue(holiday.badgeId).earned)
+            assertTrue(badges(AppData()).values.none { it.earned })
         }
     }
 

@@ -19,7 +19,7 @@ Copy [`keystore.properties.example`](../keystore.properties.example) to **`keyst
 
 ### 3. Build the downloadable files
 
-Use a terminal in the project root, with `JAVA_HOME` pointing at JDK 21 and `ANDROID_HOME` pointing at your Android SDK. Then run:
+Use a terminal in the project root, with `JAVA_HOME` pointing at JDK 21 or Android Studio’s bundled JDK 25 and `ANDROID_HOME` pointing at your Android SDK. Then run:
 
 ```sh
 ./scripts/prepare-release.sh

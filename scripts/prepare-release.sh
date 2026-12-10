@@ -6,5 +6,5 @@ if [ ! -f keystore.properties ]; then
     echo 'Never commit the keystore or its passwords. See docs/releasing.md for signing and release instructions.' >&2
     exit 1
 fi
-./gradlew :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease --console=plain
+./gradlew --no-daemon :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease --console=plain
 python3 scripts/package_release.py

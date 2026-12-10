@@ -136,15 +136,14 @@ object AchievementEngine {
         val spaced = mutableListOf<LocalDate>()
         measurementDays.forEach { day -> if (spaced.isEmpty() || ChronoUnit.DAYS.between(spaced.last(), day) >= 7) spaced += day }
         badge("measurement_trend", "Trend Setter", "Log body measurements on four dates spaced at least seven days apart.", BadgeCategory.CONSISTENCY, spaced.size / 4.0, "${spaced.size.coerceAtMost(4)} / 4 weekly measurement dates", spaced.getOrNull(3)?.let { Proof(it, "Four measurements spaced at least seven days apart") })
-        listOf(
-            Triple(Holiday.CHRISTMAS, "holiday_christmas", "Sleigh the Workout"),
-            Triple(Holiday.NEW_YEAR, "holiday_new_year", "First Rep of the Year")
-        ).forEach { (holiday, id, title) ->
-            val day = if (holiday == Holiday.CHRISTMAS) "December 25" else "January 1"
-            val date = trainingDates.firstOrNull { Holiday.on(it) == holiday }
-            badge(id, title, "Log an AFT, a ruck of at least one mile, or a completed four-mile run on $day in any year. Workout start dates count; practice and manual entries are welcome.",
-                BadgeCategory.SEASONAL, 0.0, if (date == null) "Train on $day to unlock" else "Holiday workout logged",
-                date?.let { Proof(it, "$day training saved in your history") })
+        // Event practice is participation evidence here, never a completed AFT or readiness result.
+        val holidayDates = (trainingDates + data.eventPractice.map { LocalDate.parse(it.date) }).distinct().sorted()
+        Holiday.entries.forEach { holiday ->
+            val date = holidayDates.firstOrNull { Holiday.on(it) == holiday }
+            badge(holiday.badgeId, holiday.badgeTitle,
+                "Log an AFT, individual AFT event practice, a ruck of at least one mile, or a completed uninterrupted four-mile run on ${holiday.dayLabel} in any year. Workout start dates count; practice and manual entries are welcome.",
+                BadgeCategory.SEASONAL, 0.0, if (date == null) "Train on ${holiday.dayLabel} to unlock" else "Holiday workout logged",
+                date?.let { Proof(it, "${holiday.dayLabel} training saved in your history") })
         }
         return result
     }

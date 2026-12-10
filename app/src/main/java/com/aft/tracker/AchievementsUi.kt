@@ -3,10 +3,6 @@ package com.aft.tracker
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -65,7 +61,7 @@ internal fun AchievementsScreen(badges: List<BadgeProgress>) {
 private fun BadgeCard(badge: BadgeProgress) {
     Panel(if (badge.earned) "UNLOCKED · ${badge.earnedOn}" else "IN PROGRESS") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Icon(if (badge.earned) Icons.Outlined.CheckCircle else Icons.Outlined.Lock, null,
+            AppIcon(if (badge.earned) AppIcons.CheckCircle else AppIcons.Lock, null,
                 tint = if (badge.earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(badge.definition.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }

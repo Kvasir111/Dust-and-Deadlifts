@@ -1,0 +1,9 @@
+<!-- App-drawn NVG monkey silhouette for Android wallpaper-tinted launcher icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.72" android:scaleY="0.72">
+        <path android:fillColor="#FF000000" android:fillType="evenOdd"
+            android:pathData="M30,40 L30,36 C30,23 40,16 54,16 C68,16 78,25 78,40 C90,34 99,44 96,55 C94,64 87,68 79,65 C75,83 65,92 54,92 C43,92 33,82 29,65 C18,68 10,61 10,51 C10,40 18,35 30,40 Z M18,51 A7,7 0,1 0,32 51 A7,7 0,1 0,18 51 Z M78,51 A7,7 0,1 0,92 51 A7,7 0,1 0,78 51 Z M33,33 L75,33 L75,37 L33,37 Z M32,50 A7,7 0,1 0,46 50 A7,7 0,1 0,32 50 Z M47,50 A7,7 0,1 0,61 50 A7,7 0,1 0,47 50 Z M62,50 A7,7 0,1 0,76 50 A7,7 0,1 0,62 50 Z M40,72 Q54,82 68,72 L68,77 Q54,88 40,77 Z" />
+        <path android:fillColor="#FF000000" android:pathData="M36,50 A3,3 0,1 0,42 50 A3,3 0,1 0,36 50 Z M51,50 A3,3 0,1 0,57 50 A3,3 0,1 0,51 50 Z M66,50 A3,3 0,1 0,72 50 A3,3 0,1 0,66 50 Z" />
+    </group>
+</vector>

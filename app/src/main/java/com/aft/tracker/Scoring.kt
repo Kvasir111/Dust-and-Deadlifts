@@ -45,6 +45,18 @@ data class FitnessRecord(
     val eventType: EventType = EventType.UNSPECIFIED
 )
 
+/** A single practice result never represents a completed or qualifying AFT. */
+data class EventPractice(
+    val id: String = UUID.randomUUID().toString(),
+    val date: String,
+    val age: Int,
+    val standard: Standard,
+    val event: Event,
+    val result: Int,
+    val notes: String = "",
+    val tableVersion: String = ScoreTable.VERSION
+)
+
 data class BodyRecord(
     val id: String = UUID.randomUUID().toString(),
     val date: String,
@@ -63,7 +75,7 @@ data class BodyRecord(
 }
 
 data class AppData(val profile: Profile = Profile(), val fitness: List<FitnessRecord> = emptyList(), val body: List<BodyRecord> = emptyList(),
-    val rucks: List<RuckRecord> = emptyList(), val activeRuck: RuckSession? = null, val training: TrainingPreferences = TrainingPreferences(), val achievementPreferences: AchievementPreferences = AchievementPreferences())
+    val rucks: List<RuckRecord> = emptyList(), val activeRuck: RuckSession? = null, val training: TrainingPreferences = TrainingPreferences(), val achievementPreferences: AchievementPreferences = AchievementPreferences(), val eventPractice: List<EventPractice> = emptyList())
 
 class ScoreTable(reader: Reader) {
     private val thresholds: Map<Event, List<Pair<Int, List<Int?>>>> = reader.buffered().useLines { lines ->

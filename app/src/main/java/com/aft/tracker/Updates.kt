@@ -1,6 +1,7 @@
 package com.aft.tracker
 
 import android.Manifest
+import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,6 +12,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.work.*
 import java.net.HttpURLConnection
@@ -25,7 +27,7 @@ import kotlinx.coroutines.sync.withLock
 internal data class UpdateState(val automatic: Boolean = true, val alerts: Boolean = false, val checking: Boolean = false,
     val available: ReleaseInfo? = null, val dismissed: String? = null, val lastChecked: Long = 0, val message: String = "Check GitHub for the latest published APK.")
 
-internal class Updates private constructor(private val context: Context) {
+internal class Updates private constructor(private val context: Application) {
     private val preferences = context.getSharedPreferences("app_updates", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -42,20 +44,20 @@ internal class Updates private constructor(private val context: Context) {
     }
     fun manualCheck() { scope.launch { check(force = true) } }
     fun automatic(enabled: Boolean) {
-        preferences.edit().putBoolean("automatic", enabled).apply()
+        preferences.edit { putBoolean("automatic", enabled) }
         mutable.value = mutable.value.copy(automatic = enabled)
         if (!enabled) alerts(false) else start()
     }
     fun alerts(enabled: Boolean) {
         val allowed = enabled && mutable.value.automatic
-        preferences.edit().putBoolean("alerts", allowed).apply()
+        preferences.edit { putBoolean("alerts", allowed) }
         mutable.value = mutable.value.copy(alerts = allowed)
         schedule()
         if (allowed) manualCheck()
     }
     fun dismiss() {
         val tag = mutable.value.available?.tag ?: return
-        preferences.edit().putString("dismissed", tag).apply()
+        preferences.edit { putString("dismissed", tag) }
         mutable.value = mutable.value.copy(dismissed = tag)
     }
     private fun schedule() {
@@ -76,14 +78,14 @@ internal class Updates private constructor(private val context: Context) {
             if (background && (!mutable.value.automatic || !mutable.value.alerts)) return@withLock true
             val now = System.currentTimeMillis()
             if (!force && !updateCheckDue(preferences.getLong("attempt", 0), now)) return@withLock true
-            preferences.edit().putLong("attempt", now).apply()
+            preferences.edit { putLong("attempt", now) }
             mutable.value = mutable.value.copy(checking = true, message = "Checking GitHub…")
             try {
                 val response = fetch()
                 currentCoroutineContext().ensureActive()
                 val release = response?.let(ReleaseInfo::parse)
                 val available = release?.takeIf { it.version > installed }
-                preferences.edit().putLong("checked", now).putString("release", response).apply()
+                preferences.edit { putLong("checked", now); putString("release", response) }
                 mutable.value = mutable.value.copy(checking = false, lastChecked = now, available = available,
                     message = when {
                         response == null -> "No published release yet. The first release will appear here."
@@ -93,7 +95,7 @@ internal class Updates private constructor(private val context: Context) {
                     })
                 if (available == null) NotificationManagerCompat.from(context).cancel(NOTIFICATION)
                 else if (mutable.value.automatic && mutable.value.alerts && preferences.getString("notified", null) != available.tag && notify(available)) {
-                    preferences.edit().putString("notified", available.tag).apply()
+                    preferences.edit { putString("notified", available.tag) }
                 }
                 true
             } catch (cancelled: CancellationException) {
@@ -154,7 +156,7 @@ internal class Updates private constructor(private val context: Context) {
         private const val CHANNEL = "app_updates"
         private const val NOTIFICATION = 5422
         @Volatile private var instance: Updates? = null
-        fun get(context: Context): Updates = instance ?: synchronized(this) { instance ?: Updates(context.applicationContext).also { instance = it } }
+        fun get(context: Context): Updates = instance ?: synchronized(this) { instance ?: Updates(context.applicationContext as Application).also { instance = it } }
     }
 }
 

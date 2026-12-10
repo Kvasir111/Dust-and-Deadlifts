@@ -56,7 +56,7 @@ internal fun TrendsPanel(data: AppData, table: ScoreTable) {
         }
         if (points.isEmpty()) {
             Text("No saved values for ${metric.label.lowercase()} yet.", fontWeight = FontWeight.SemiBold)
-            Text("Log a result in ${when (category) { TrendCategory.AFT -> "AFT"; TrendCategory.BODY -> "Body"; else -> "Track" }} to start this chart.")
+            Text("Log a result in ${when (category) { TrendCategory.AFT, TrendCategory.PRACTICE -> "AFT"; TrendCategory.BODY -> "Body"; else -> "Track" }} to start this chart.")
         } else {
             val point = points[selected]
             Text("${metric.format(point.value)} ${metric.unit}", style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp, lineHeight = 32.sp), fontFamily = FontFamily.Monospace)
@@ -83,7 +83,8 @@ internal fun TrendsPanel(data: AppData, table: ScoreTable) {
             Text("Tap a point or use Previous / Next. Dates reflect elapsed time; the vertical scale adjusts to your values.", style = MaterialTheme.typography.bodySmall)
             when (category) {
                 TrendCategory.AFT -> Text("Scores use each test’s saved age and standard. Choose an event result to compare raw performance.", style = MaterialTheme.typography.bodySmall)
-                TrendCategory.BODY -> Text("Optional weight and body fat values appear only when recorded.", style = MaterialTheme.typography.bodySmall)
+                TrendCategory.PRACTICE -> Text("Single-event practice only. These results do not count as full AFTs or readiness evidence.", style = MaterialTheme.typography.bodySmall)
+            TrendCategory.BODY -> Text("Optional weight and body fat values appear only when recorded.", style = MaterialTheme.typography.bodySmall)
                 TrendCategory.RUCK -> Text("Routes and distances can vary. Compare pace alongside distance; practice time excludes pauses; record time is continuous.", style = MaterialTheme.typography.bodySmall)
                 TrendCategory.RUN -> Text("Completed four-mile runs only. Short or interrupted runs stay in Track history.", style = MaterialTheme.typography.bodySmall)
             }

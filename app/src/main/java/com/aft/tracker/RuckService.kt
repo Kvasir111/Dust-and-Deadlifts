@@ -170,7 +170,7 @@ class RuckService : Service(), LocationListener {
 
     override fun onProviderDisabled(provider: String) {
         filter.reset(); signalLost = true
-        scope.launch { commands.withLock { runCatching { advance(status = "Device location is off. Time continues; turn location on to track distance.") } } }
+        scope.launch { commands.withLock { runCatching { advance(status = "Device location is off. Time continues; turn location on to track distance.") }.getOrElse { /* A stopped service has no status to update. */ } } }
     }
     override fun onProviderEnabled(provider: String) { filter.reset() }
     @Deprecated("Legacy LocationListener callback")
@@ -178,7 +178,7 @@ class RuckService : Service(), LocationListener {
 
     private suspend fun pauseAfterError(message: String) {
         runCatching { advance(persist = true, status = "Tracking interrupted. Resume when ready.", stop = true) }
-            .onFailure { runCatching { edit(false) { it.copy(activeRuck = it.activeRuck?.let { session -> session.copy(running = false, interrupted = session.interrupted || !session.canPause(), pauseCount = session.pauseCount + if (session.canPause() && session.running) 1 else 0, gpsStatus = "Could not save a checkpoint. Free storage and try again.") }) } } }
+            .onFailure { runCatching { edit(false) { it.copy(activeRuck = it.activeRuck?.let { session -> session.copy(running = false, interrupted = session.interrupted || !session.canPause(), pauseCount = session.pauseCount + if (session.canPause() && session.running) 1 else 0, gpsStatus = "Could not save a checkpoint. Free storage and try again.") }) } }.getOrElse { /* Preserve the original tracking error. */ } }
         repository.report(message)
         stopTracking()
     }

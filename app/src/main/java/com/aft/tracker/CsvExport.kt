@@ -18,6 +18,11 @@ object CsvExport {
                 row(r.id, "AFT", r.date, r.eventType.label, "Manual", "${e.label} score", scores[i], "points", context, r.notes)
             }
         }
+        data.eventPractice.sortedBy { it.date }.forEach { r ->
+            val context = "${r.standard.label}; age ${r.age}; ${r.tableVersion}; single-event practice"
+            row(r.id, "AFT practice", r.date, "Practice", "Manual", r.event.label, r.result, if (r.event.timed) "seconds" else r.event.unit, context, r.notes)
+            row(r.id, "AFT practice", r.date, "Practice", "Manual", "${r.event.label} score", table.points(r.event, r.result, r.age, r.standard), "points", context, r.notes)
+        }
         data.body.sortedBy { it.date }.forEach { r ->
             fun measurement(name: String, value: Double?, unit: String) { if (value != null) row(r.id, "Body", r.date, r.eventType.label, "Manual", name, value, unit, "", r.notes) }
             measurement("height", r.heightInches, "in"); measurement("waist", r.waistInches, "in"); measurement("WHtR", r.ratio, "ratio")

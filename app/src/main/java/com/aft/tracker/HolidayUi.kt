@@ -5,9 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Celebration
-import androidx.compose.material.icons.outlined.Park
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,7 +61,17 @@ internal fun HolidayGreeting() {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (holiday == Holiday.CHRISTMAS) Icons.Outlined.Park else Icons.Outlined.Celebration, null, Modifier.size(32.dp))
+            val icon = when (holiday) {
+                Holiday.CHRISTMAS -> AppIcons.Park
+                Holiday.NEW_YEAR -> AppIcons.Celebration
+                Holiday.HALLOWEEN -> AppIcons.Nightlight
+                Holiday.EASTER -> AppIcons.Egg
+                Holiday.ST_PATRICK -> AppIcons.LocalFlorist
+                Holiday.INDEPENDENCE -> AppIcons.Flag
+                Holiday.VETERANS -> AppIcons.MilitaryTech
+                Holiday.THANKSGIVING -> AppIcons.Restaurant
+            }
+            AppIcon(icon, null, Modifier.size(32.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(holiday.title, style = MaterialTheme.typography.titleLarge)
                 Text(holiday.message, style = MaterialTheme.typography.bodyMedium)

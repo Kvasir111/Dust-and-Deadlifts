@@ -23,6 +23,7 @@ internal enum class MonkeSection(val label: String, val title: String, val subti
     RUCK("RUCK TRACKER", "Ruck & Roll", "Pack on. Head up. One step at a time.", R.drawable.mascot_ruck),
     RUN("4-MILE RUN", "Monke in Motion", "Four miles. One continuous clock.", R.drawable.mascot_run),
     SETTINGS("SETTINGS", "Base Camp", "Your units. Your targets. Your kind of monke.", R.drawable.mascot_settings),
+    LIBRARY("TRAINING LIBRARY", "Monke Field Manual", "Choose your next training block.", R.drawable.mascot_strength),
     ACHIEVEMENTS("ACHIEVEMENTS", "Primate Honors", "Small wins for the troop. Milestones that last.", R.drawable.mascot_achievements)
 }
 

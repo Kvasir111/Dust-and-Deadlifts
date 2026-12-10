@@ -2,9 +2,6 @@ package com.aft.tracker
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,7 +19,7 @@ internal fun Details(label: String, stateKey: Any = label, content: @Composable 
             .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }) {
             Text(label, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
-            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+            AppIcon(if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore, null)
         }
         if (expanded) Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }

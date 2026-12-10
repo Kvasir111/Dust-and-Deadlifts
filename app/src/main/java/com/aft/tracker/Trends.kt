@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
-enum class TrendCategory(val label: String) { AFT("AFT"), BODY("Body comp"), RUCK("Rucks"), RUN("4-mile runs") }
+enum class TrendCategory(val label: String) { AFT("AFT"), PRACTICE("AFT practice"), BODY("Body comp"), RUCK("Rucks"), RUN("4-mile runs") }
 data class TrendPoint(val id: String, val timestamp: Long, val value: Double, val detail: String)
 data class TrendMetric(val key: String, val label: String, val unit: String, val timed: Boolean = false, val decimals: Int = 1) {
     fun format(value: Double): String = if (timed) formatDuration(kotlin.math.round(value).toLong())
@@ -17,6 +17,9 @@ fun trendMetrics(category: TrendCategory, metric: Boolean): List<TrendMetric> = 
         listOf(TrendMetric("points.${event.name}", "${event.label} · points", "points", decimals = 0),
             TrendMetric("raw.${event.name}", "${event.label} · result", if (event.timed) "h:mm:ss" else event.unit, timed = event.timed, decimals = 0))
     }
+    TrendCategory.PRACTICE -> Event.entries.flatMap { event -> listOf(
+        TrendMetric("raw.${event.name}", "${event.label} · result", if (event.timed) "h:mm:ss" else event.unit, timed = event.timed, decimals = 0),
+        TrendMetric("points.${event.name}", "${event.label} · points", "points", decimals = 0)) }
     TrendCategory.BODY -> listOf(TrendMetric("ratio", "Waist-to-height ratio", "ratio", decimals = 3),
         TrendMetric("waist", "Waist", if (metric) "cm" else "in"), TrendMetric("weight", "Weight", if (metric) "kg" else "lb"),
         TrendMetric("fat", "Measured body fat", "%"), TrendMetric("height", "Height", if (metric) "cm" else "in"))
@@ -38,6 +41,10 @@ fun trendPoints(data: AppData, table: ScoreTable, category: TrendCategory, key: 
                 else -> record.results[Event.valueOf(key.substringAfter('.')).ordinal].toDouble()
             }
             TrendPoint(record.id, date(record.date), value, "${record.eventType.label} · ${record.standard.label} · age ${record.age}")
+        }
+        TrendCategory.PRACTICE -> data.eventPractice.filter { (eventType == null || eventType == EventType.PRACTICE) && it.event.name == key.substringAfter('.') }.map { record ->
+            val value = if (key.startsWith("points.")) table.points(record.event, record.result, record.age, record.standard).toDouble() else record.result.toDouble()
+            TrendPoint(record.id, date(record.date), value, "Event practice · ${record.standard.label} · age ${record.age}")
         }
         TrendCategory.BODY -> data.body.filter { eventType == null || it.eventType == eventType }.mapNotNull { record ->
             val length = if (data.profile.metric) 2.54 else 1.0

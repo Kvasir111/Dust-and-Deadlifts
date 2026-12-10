@@ -2,12 +2,6 @@ package com.aft.tracker
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.animation.animateContentSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.*
@@ -32,7 +26,7 @@ internal fun ReadinessPanel(data: AppData, table: ScoreTable, busy: Boolean, sav
         LinearProgressIndicator(progress = { met / 3f }, modifier = Modifier.fillMaxWidth())
         Details("Readiness options & rules") {
             Box {
-                TextButton(onClick = { windowMenu = true }, enabled = !busy) { Text("Recent: ${data.training.readinessDays} days", modifier = Modifier.weight(1f, fill = false)); Icon(Icons.Outlined.ArrowDropDown, null) }
+                TextButton(onClick = { windowMenu = true }, enabled = !busy) { Text("Recent: ${data.training.readinessDays} days", modifier = Modifier.weight(1f, fill = false)); AppIcon(AppIcons.ArrowDropDown, null) }
                 DropdownMenu(expanded = windowMenu, onDismissRequest = { windowMenu = false }) {
                     listOf(30, 60, 90, 180).forEach { days ->
                         DropdownMenuItem(text = { Text("$days days") }, onClick = { windowMenu = false; save(data.training.copy(readinessDays = days)) })
@@ -62,10 +56,10 @@ private fun ReadinessRow(item: ReadinessItem) {
         modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (expanded) "Details expanded" else "Details collapsed" }) {
         Column(Modifier.animateContentSize(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (item.status == ReadinessStatus.MET) Icons.Outlined.CheckCircle else Icons.Outlined.Info, null,
+                AppIcon(if (item.status == ReadinessStatus.MET) AppIcons.CheckCircle else AppIcons.Info, null,
                     tint = if (item.status == ReadinessStatus.MET) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(item.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
-                Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+                AppIcon(if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore, null)
             }
             Text(item.status.label, fontWeight = FontWeight.SemiBold, color = if (item.status == ReadinessStatus.MET) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             if (item.date != null) {

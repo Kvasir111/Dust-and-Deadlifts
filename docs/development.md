@@ -4,19 +4,19 @@
 
 ## Build and run
 
-Open the repository in Android Studio, select JDK 21 for Gradle, and install Android SDK Platform 37.0. The project uses the checked-in Gradle wrapper and compiles to Java 17 bytecode. Select an Android device or emulator running API 26 or later, let Gradle sync, and press Run.
+Open the repository in Android Studio Rabbit 3 (2026.2.3) or a compatible newer version, use its bundled JDK 25 (or JDK 21) for Gradle, and install Android SDK Platform 37.2. The project uses the checked-in Gradle wrapper and compiles to Java 17 bytecode. Select an Android device or emulator running API 26 or later, let Gradle sync, and press Run.
 
-For terminal builds, set `JAVA_HOME` to JDK 21 and `ANDROID_HOME` to your SDK:
+For terminal builds, set `JAVA_HOME` to JDK 21 or the bundled JDK 25 and `ANDROID_HOME` to your SDK:
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 For an isolated preview that can coexist with the installed app:
 
 ```sh
-./gradlew -PpreviewBuild=true :app:assembleDebug
+./gradlew --no-daemon -PpreviewBuild=true :app:assembleDebug
 ```
 
 Preview builds use `com.aft.tracker.preview`; production builds use `com.aft.tracker`. Preview data is separate. Use the [release guide](releasing.md) to build distributable APKs.
@@ -79,18 +79,27 @@ Settings groups profile, appearance, goals, workout audio, backups, updates and 
 Run unit tests and lint with the build command above. For instrumented UI checks on a connected device:
 
 ```sh
-./gradlew :app:connectedDebugAndroidTest
+./gradlew --no-daemon -PpreviewBuild=true :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w com.aft.tracker.preview.test/androidx.test.runner.AndroidJUnitRunner
 ```
+
+Use a disposable preview profile and restore it afterward: record-management flows deliberately create, edit, import and delete sample records. The platform flow also requires precise location, notification permission and device location enabled; restore prior permission and location settings afterward. Use the direct runner above rather than `connectedDebugAndroidTest`, whose install lifecycle may remove the target app. Terminal commands use `--no-daemon` to avoid sharing a Flatpak-started daemon with host Android Studio across different `/tmp` namespaces.
 
 The current AFT/body instrumented flow covers logging, editing, activity recreation and deletion. Manual emulator checks additionally cover light/dark appearance, large text, narrow and landscape layouts, and tablet navigation. TalkBack and outdoor GPS behavior remain physical-device checks. Historical verification logs are available in Git history rather than maintained as current release guarantees.
 
 ## Seasonal themes and badges
 
-Christmas accents appear only on December 25; New Year accents appear only on January 1, in the device's local calendar. Both palettes honor Automatic, Light and Dark appearance. The theme refreshes at local midnight, on resume, and after system date, time or time-zone changes. Other dates use the ordinary phosphor palette. No theme preference or network lookup is needed.
+Eight palettes cover New Year, St. Patrick’s Day, Western/Gregorian Easter, Independence Day, Halloween, Veterans Day, US Thanksgiving and Christmas. See the README for colors, dates and badge titles. Dates are local calendar dates, not substituted federal observance weekdays. Easter uses the [US Naval Observatory’s Gregorian algorithm](https://aa.usno.navy.mil/faq/easter); Thanksgiving is the fourth Thursday in November, consistent with [OPM’s holiday definitions](https://www.opm.gov/frequently-asked-questions/pay-and-leave-faq/pay-administration/what-are-federal-holidays). No network lookup is needed at runtime.
 
-The Seasonal badge category adds **Sleigh the Workout** and **First Rep of the Year**. An AFT, completed ruck of at least one mile, or completed uninterrupted four-mile run on the holiday qualifies. Practice and manual entries count; body measurements alone do not. AFTs use their saved test date, and workouts use their start date in the device's current time zone, consistent with history and existing date-based badges. Paused practice rucks can count toward these participation badges.
+All palettes honor Automatic, Light and Dark appearance. The theme refreshes at local midnight, on resume, and after system date, time or time-zone changes. Other dates use the ordinary phosphor palette. The existing monkey art, typography, layouts and action hierarchy remain consistent across seasons.
 
-Badges are derived from all saved years, remain visible outside the holiday, and can be revoked by correcting or deleting qualifying records. Existing backup schema 5 already preserves records and seen badge IDs, so no migration is required. Tests cover exact holiday boundaries, cross-year history, ineligible sessions, edit/deletion behavior and text/action contrast in both appearances.
+The Seasonal category has eight badges, bringing the catalog to 38. An AFT, individual AFT event practice, completed ruck of at least one mile, or completed uninterrupted four-mile run on the holiday qualifies. Practice and manual entries count; body measurements alone do not. AFTs and event practice use their saved date, and workouts use their start date in the device’s current time zone, consistent with history and existing date-based badges. Paused practice rucks can count toward these participation badges. Individual event practice only contributes to seasonal participation badges; it does not become a full AFT, readiness evidence, or evidence for the existing consistency badges.
+
+Badges are derived from all saved years, remain visible outside the holiday, and can be revoked by correcting or deleting qualifying records. Existing Christmas and New Year badge IDs are preserved. The current backup schema 6 already preserves all qualifying records and seen badge IDs; no migration is required. Unit coverage includes moving dates, exact holiday boundaries, cross-year history, ineligible sessions, edit/deletion behavior, event-practice isolation and text/action contrast in both appearances. `HolidayThemeTest` previews explicit dates without modifying the emulator clock or records, checks the greeting and workout action for every light/dark theme, and checks a long greeting at 200% text size.
+
+Seasonal-theme validation: debug and release builds and lint passed, with 75 JVM tests passing per variant. The dedicated emulator test passed all 16 holiday/appearance combinations and the 200% text check. Component preview screenshots are under `design/preview/seasonal-*.png`; these use the real theme, banners and cards with an isolated preview panel. Existing emulator records were verified unchanged, and the device clock and display settings were untouched.
 
 ## Readiness dashboard
 
@@ -104,13 +113,13 @@ Each row distinguishes a met target, a result needing work, an old result and mi
 
 ## M3 Expressive interface
 
-The interface uses Material 3 **1.5.0**, Compose BOM **2026.12.00**, AGP **9.1.1**, Gradle **9.3.1**, and AGP's built-in Kotlin **2.2.10** with the matching Compose compiler plugin. Compile SDK is **37.0**; target SDK remains 35 and minimum SDK remains 26. JDK 21 remains the project daemon requirement. The custom `resValues` build feature is explicitly enabled for the launcher labels. `android.onlyEnableUnitTestForTheTestedBuildType=false` preserves the release unit tests used by the release helper after AGP 9 changed their default availability.
+The interface uses Material 3 **1.5.0**, Compose BOM **2026.12.00**, AGP **9.5.3**, Gradle **9.9.3**, and Kotlin **2.5.0** with the matching Compose compiler plugin. AGP built-in Kotlin remains enabled and aligns to the declared Compose plugin version. Compile SDK is **37.2**; target SDK is **37** and minimum SDK remains **26**. Java bytecode remains at 17; builds support JDK 21 and Android Studio’s bundled JDK 25. The custom `resValues` build feature is explicitly enabled for launcher labels. `android.onlyEnableUnitTestForTheTestedBuildType=false` preserves release unit tests used by the release helper.
 
 **From M3:** native `MaterialExpressiveTheme` and `MotionScheme.expressive()` provide the shared theme and component motion. Primary actions use the native medium button size, default role colors and pressed-shape morphs. Supporting actions use tonal buttons. Compact navigation uses `ShortNavigationBar`; wide and modal navigation use `WideNavigationRail` and `ModalWideNavigationRail`, with filled selected icons. The corner scale, type roles, tone-based surfaces, and paired foreground colors follow the skill references and published library APIs. Readiness expansion uses the theme's spatial spring; color effects remain native. The indeterminate `LoadingIndicator` requires a localized Expressive API opt-in in the stable library.
 
 **Product design decisions, not M3 requirements:** retain the phosphor palette, monospace measurements, monke illustrations and seasonal colors. Use 16dp card corners, 28dp mascot banner corners, 16dp section gaps and padding, and quieter border-free surfaces. Use a rail at widths of at least 600dp, and a scrollable modal rail when text scale exceeds 1.3, width is below 360dp, or height is below 480dp. These thresholds keep content usable on this app's narrow/short layouts; they are not claimed as universal Material thresholds. Large-text app bars use the existing short brand name, Dust & DL. Settings groups the existing destinations under Training, Your app, and Data & information. Readiness precedes the lower-priority achievements link and progress charts.
 
-References: [requested M3 Expressive skill](https://github.com/abhixv/google-m3-expressive-design-skill), [Material 3 release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3), [navigation guidance](https://developer.android.com/develop/ui/compose/components/navigation-bar), [AGP 9.1 compatibility](https://developer.android.com/build/releases/agp-9-1-0-release-notes), and [built-in Kotlin migration](https://developer.android.com/build/migrate-to-built-in-kotlin).
+References: [requested M3 Expressive skill](https://github.com/abhixv/google-m3-expressive-design-skill), [Material 3 release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3), [navigation guidance](https://developer.android.com/develop/ui/compose/components/navigation-bar), [AGP 9.5 compatibility](https://developer.android.com/build/releases/agp-9-5-0-release-notes), and [built-in Kotlin migration](https://developer.android.com/build/migrate-to-built-in-kotlin).
 
 Expressive validation: debug and release builds and lint passed, with 62 JVM tests passing in each build variant. The AFT/body device flow passed on the Android 17 emulator using the direct instrumentation runner with a temporary test profile. The updated flow uses stable field tags and waits for transient snackbars before tapping bottom-of-screen actions. Temporary sample data and preview preferences were restored after checks. Native navigation and forms were inspected in light/dark themes, a narrow window at 200% text, short landscape and tablet layouts; screenshots are under `design/preview/expressive-*.png`.
 
@@ -122,3 +131,50 @@ The app keeps its phosphor colors, Gimme Danger headings and section mascots. Hi
 From M3: native text buttons and the theme's spatial motion. Platform behavior: disclosure buttons expose expanded/collapsed state and preserve it across activity recreation. Product decisions: which content starts collapsed, compact banners on record pages, shorter supporting copy, and independent monospace numeric chart values. These are app-specific hierarchy decisions, not mandated M3 layouts.
 
 Validation: preview debug build and lint passed. The device flow passed create/edit/delete and activity recreation, plus opening and closing AFT and body details. Populated histories, workout options, light/dark themes and 200% text were inspected in the emulator. Temporary sample records and appearance settings were restored exactly. Screenshots use the `design/preview/cleanup-` prefix.
+
+
+## Event practice and record management
+
+Schema 6 adds `eventPractice` without changing full AFT records; schemas 1–5 import with an empty practice list. Single-event results preserve date, event, age, standard, result, notes and scoring table. Separate history, chart category and CSV rows prevent practice from becoming a synthetic full test or qualifying readiness evidence.
+
+Backup selection decodes and validates before presenting a preview. Merge matches stable IDs, skips identical records and keeps local versions of conflicting edits. Different IDs are retained even with identical measurements. Merge preserves local preferences and ignores incoming active workouts. Replacement restores the backup's settings and recovers incoming active workouts as paused/interrupted. Imports are blocked during a local active workout. A private AtomicFile snapshot is written before import; Settings can preview and restore it. One pre-import snapshot is retained, and it is removed by uninstalling. Unreadable local data is copied aside before recovery replacement.
+
+Deletes retain the removed saved record for the snackbar Undo action. Undo adds that record back without rolling back subsequent saves, preferences or live workouts, and does not overwrite a reused ID. Original neighbors anchor the restored entry so an older AFT does not become the latest readiness evidence when dates match. The undo cache is limited to the latest 20 deletions in the running app; it is not a persistent trash folder.
+
+Record-management validation: debug and release builds and lint passed, with 71 JVM tests passing per variant. Both device flows passed on the emulator: existing full AFT/body operations and practice create/edit/delete/Undo, invalid-import rejection, preview cancellation, merge, replacement and pre-import recovery. Tests also recreate the activity at 200% text while the import preview is open. Practice history was inspected in dark/light, narrow 200% text and tablet layouts. Original records, private recovery files, preferences and display settings were restored. Screenshots are under `design/preview/records-*.png`.
+
+
+## Training resources library
+
+`TrainingResources.kt` is a bundled, curated catalog of primary-source links with original summaries, access labels, starting-level context and selection notes. Source review date: 2026-12-09. See the README for the source list. Army and HPRC entries are reference guides; Tactical Barbell is a paid book-based system; MTI entries are paid ruck/AFT programs; Higdon entries expose free web schedules with optional paid products. Review cost labels and source links before future releases. MTI product descriptions were available through indexed publisher listings; this research browser could not directly fetch the product pages.
+
+Overview and Settings open the same `TrainingLibraryScreen`, preserving the originating page when Back is pressed. It does not add a sixth bottom-navigation destination. Focus and free-access filters survive activity recreation while the library is open. Fit and selection notes expand per resource. The existing strength mascot and branded typography keep the library consistent with the rest of the app; new book/external-link icons are small local vector assets, without another icon dependency.
+
+No training calendars, proprietary program text, accounts, purchases or workout prescriptions are embedded. The catalog and summaries work offline. Original sources open with the platform URI handler; links carry no fitness records or affiliate parameters. A selectable address dialog handles missing browser support. This adds no stored preferences or backup-schema changes. The app continues to use current AFT scoring; the library explains why legacy ACFT guidance needs checking separately.
+
+Training-library validation: debug and release builds and lint passed; the existing 75 JVM tests passed per variant. `TrainingLibraryFlowTest` passed on the preview emulator using the v2 Compose test rule. It covers both entry points and return navigation, focus/free filtering, filter restoration after activity recreation, interception of the expected browser URL without fitness text or query parameters, light/dark rendering and a 200% text check. Browser handoff was intercepted rather than visiting external sites during the test. Original records, recovery files, preferences and font scale were restored. Screenshots use the `design/preview/training-` prefix.
+
+
+## Android toolchain and dependency maintenance
+
+Reviewed and updated December 9, 2026. AGP 9.5.3 supports the installed Android Studio Rabbit 3 and compile SDK 37.2. Gradle 9.9.3 includes current wrapper updates and a pinned official distribution SHA-256. Kotlin and the Compose compiler both use 2.5.0; the unused Foojay toolchain resolver was removed because this project uses an installed JDK rather than requesting a downloadable JVM toolchain.
+
+| Component | Version |
+| --- | --- |
+| Activity Compose | 1.13.0 |
+| Lifecycle Compose / ViewModel | 2.11.1 |
+| WorkManager runtime | 2.12.0 |
+| Compose BOM | 2026.12.00 |
+| AndroidX JUnit / test runner | 1.3.0 / 1.7.0 |
+| JVM JSON test library | 20260814 |
+
+`material-icons-extended` has been removed. `AppIcons.kt` maps 35 Google Material Symbols to small bundled vector resources. Selected navigation uses filled symbols, and directional arrows retain RTL mirroring. `scripts/material-symbols.json` pins the upstream revision; `python3 scripts/import_material_symbols.py` regenerates the assets and includes the Apache 2.0 license in the repository and APK. Existing monkey illustrations remain. A local NVG-monkey monochrome vector supports wallpaper-tinted launcher icons. About & scoring includes icon attribution and the license link.
+
+The target upgrade was reviewed against Android 16/17 behavior changes: edge-to-edge is already handled by Compose insets; Back uses AndroidX callbacks; layouts permit resizing and rotation; tracking declares a location foreground-service type with in-context location/notification permissions; WorkManager handles deferred update checks. The app does not use body sensors, LAN discovery, widget RemoteViews, legacy back overrides or reflection into MessageQueue/static-final fields, so it does not request new permissions or add compatibility opt-outs for those features. The legacy `LocationListener.onStatusChanged` no-op remains for older Android compatibility; it is not a dependency on an abandoned location framework.
+
+References: [AGP/Studio compatibility](https://developer.android.com/build/releases/about-agp), [AGP 9.5](https://developer.android.com/build/releases/agp-9-5-0-release-notes), [Gradle 9.9.3](https://docs.gradle.org/9.9.3/release-notes.html), [built-in Kotlin selection](https://developer.android.com/build/migrate-to-built-in-kotlin#choose-kgp-version), [Material Symbols guidance](https://developer.android.com/develop/ui/compose/graphics/images/material), [Android 16 target changes](https://developer.android.com/about/versions/16/behavior-changes-16), and [Android 17 target changes](https://developer.android.com/about/versions/17/behavior-changes-17).
+
+
+Modernization validation: debug builds ran with Android Studio’s bundled JDK 25; release builds ran with JDK 21. Both builds and lint passed, with **no lint findings** and 75 JVM tests passing in each variant. The resolved runtime contains Kotlin 2.5.0, Activity 1.13.0, Lifecycle 2.11.1 and WorkManager 2.12.0, with no `material-icons-*` artifacts. APK inspection confirms min SDK 26, target SDK 37 and the bundled icon license.
+
+Five Android 17 emulator flows passed independently with fresh temporary profiles: AFT/body CRUD; practice/import/Undo/recovery; training-library filtering, browser handoff and large text; all holiday palettes; and platform compatibility. The platform flow checks Android system Back, WorkManager initialization, foreground tracking, notification presence and its Pause PendingIntent, resume, ruck save, early four-mile save, and removal of the tracking notification. All 35 bundled symbols render nonempty, and the Back arrow mirrors in RTL. All Compose tests use the current v2 rules with explicit clock advancement for transient snackbars where needed. Light/dark and 200% text screenshots are under `design/preview/modern-*`. Records, recovery files, preferences, the WorkManager database, permissions, device location and font scale were restored. This verifies emulator control flows; outdoor accuracy and battery behavior remain physical-device checks, and API 26 was not emulated in this pass.

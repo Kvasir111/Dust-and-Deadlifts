@@ -1,0 +1,216 @@
+{
+  "repository": "google/material-design-icons",
+  "revision": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+  "icons": [
+    {
+      "name": "Add",
+      "symbol": "add",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "ArrowBack",
+      "symbol": "arrow_back",
+      "filled": false,
+      "mirrored": true
+    },
+    {
+      "name": "ArrowDropDown",
+      "symbol": "arrow_drop_down",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "ArrowForward",
+      "symbol": "arrow_forward",
+      "filled": false,
+      "mirrored": true
+    },
+    {
+      "name": "Celebration",
+      "symbol": "celebration",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "CheckCircle",
+      "symbol": "check_circle",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Close",
+      "symbol": "close",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Dashboard",
+      "symbol": "dashboard",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "DashboardFilled",
+      "symbol": "dashboard",
+      "filled": true,
+      "mirrored": false
+    },
+    {
+      "name": "Egg",
+      "symbol": "egg",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "EmojiEvents",
+      "symbol": "emoji_events",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "ExpandLess",
+      "symbol": "expand_less",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "ExpandMore",
+      "symbol": "expand_more",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "FitnessCenter",
+      "symbol": "fitness_center",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "FitnessCenterFilled",
+      "symbol": "fitness_center",
+      "filled": true,
+      "mirrored": false
+    },
+    {
+      "name": "Flag",
+      "symbol": "flag",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Hiking",
+      "symbol": "hiking",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "HikingFilled",
+      "symbol": "hiking",
+      "filled": true,
+      "mirrored": false
+    },
+    {
+      "name": "Info",
+      "symbol": "info",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "LocalFlorist",
+      "symbol": "local_florist",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Lock",
+      "symbol": "lock",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Menu",
+      "symbol": "menu",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "MilitaryTech",
+      "symbol": "military_tech",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Nightlight",
+      "symbol": "nightlight",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Palette",
+      "symbol": "palette",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Park",
+      "symbol": "park",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Person",
+      "symbol": "person",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Restaurant",
+      "symbol": "restaurant",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Save",
+      "symbol": "save",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "Settings",
+      "symbol": "settings",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "SettingsFilled",
+      "symbol": "settings",
+      "filled": true,
+      "mirrored": false
+    },
+    {
+      "name": "Straighten",
+      "symbol": "straighten",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "StraightenFilled",
+      "symbol": "straighten",
+      "filled": true,
+      "mirrored": false
+    },
+    {
+      "name": "SystemUpdate",
+      "symbol": "system_update",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "VolumeUp",
+      "symbol": "volume_up",
+      "filled": false,
+      "mirrored": true
+    }
+  ]
+}

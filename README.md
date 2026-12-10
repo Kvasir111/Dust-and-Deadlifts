@@ -20,18 +20,35 @@ Choose the APK in Assets; the source-code archives are for development. The app 
 
 | Feature | What you can do |
 | --- | --- |
-| **Army Fitness Test** | Log all five events, calculate General or Combat scores, and edit previous tests. Each record keeps its age and scoring standard. |
+| **Army Fitness Test** | Log all five events, calculate General or Combat scores, and edit previous tests. Each record keeps its age and scoring standard. Log individual event practice separately, with event scores and its own progress charts. |
 | **Body composition** | Track height, waist, waist-to-height ratio, optional weight and separately measured body fat. Use imperial or metric measurements. |
 | **Rucks** | Track time and distance with GPS or enter a completed session manually. Record load, terrain and notes; set distance, pace or finish-time goals. |
 | **Four-mile runs** | Start a timed GPS run or enter a previous result, with a configurable target time. |
 | **Am I ready?** | Compare your latest AFT, four-mile run and ruck against current course targets. Default to record events within 90 days; adjust the window or include practice. |
 | **Progress** | See longitudinal charts and history across all four activities. Save both practice sessions and record events, and filter charts by session type. |
-| **Achievements** | Earn 32 milestones for passing tests, faster times, distance and consistency. Celebrations are optional. |
+| **Achievements** | Earn 38 milestones for passing tests, faster times, distance and consistency. Celebrations are optional. |
+| **Training library** | Browse original training plans and guides for strength, rucking, running and AFT prep. Filter by focus or free access; see fit notes and open the original source. |
 | **Settings & backups** | Choose light, dark or system appearance; customize requirements and goals; export JSON backups or CSV history. |
 
 Default course targets are **four miles in 40 minutes**, **6.2 miles with at least 48 lb in under 1 hour 45 minutes**, and a **passing AFT**. Customize these for your course and job, including whether Combat AFT standards are required.
 
 This is a personal training aid. Confirm your current course requirements and official scoring procedures. The app supports standard five-event AFTs; it does not handle medical profiles, alternate aerobic events or submissions to Army systems.
+
+## Find your next training block
+
+Open **Training plans & resources** from Overview or Settings to browse the **Monke Field Manual**. The library keeps brief summaries available offline; full programs open in your browser.
+
+| Source | Focus | Access |
+| --- | --- | --- |
+| [Army AFT event preparation](https://www.army.mil/aft/) | Official event technique and test guidance | Free guide |
+| [Tactical Barbell](https://www.tacticalbarbell.com/about/) | Strength and conditioning system | Paid books |
+| [HPRC load carriage](https://www.hprc-online.org/physical-fitness/training-performance/load-carriage-strategies-improve-military-fitness) | Ruck preparation and load carriage principles | Free guide |
+| [MTI Rucking Improvement](https://mtntactical.com/shop/ruck-improvement-program/) | Ruck-specific training blocks | Paid plan |
+| [MTI Army Fitness Test](https://mtntactical.com/shop/army-fitness-test-aft-training-plan/) | Five-event AFT preparation | Paid plan |
+| [Hal Higdon 8K Novice](https://www.halhigdon.com/training-programs/8k-training/novice-8k/) | Build running endurance | Free web schedule; paid extras |
+| [Hal Higdon 8K Intermediate](https://www.halhigdon.com/training-programs/8k-training/intermediate-8k/) | Running performance with an established mileage base | Free web schedule; paid extras |
+
+These are curated references, not individualized prescriptions or guarantees. Commercial programs are not Army endorsements. Check starting requirements, equipment, workload and current course/test standards at the source. Older ACFT plans have different events and scoring; an 8K plan is not a specific four-mile time guarantee. No affiliate links or fitness data are included in browser handoffs. Sources reviewed December 9, 2026.
 
 ## A little monke motivation
 
@@ -43,13 +60,28 @@ This is a personal training aid. Confirm your current course requirements and of
 
 Screenshots use sample data. Switch between light, dark and automatic appearance in Settings.
 
-Christmas Day (December 25) brings red and green accents; New Year’s Day (January 1) brings midnight blue and gold. These follow your device’s local date and your light/dark preference, then disappear after the holiday. Holiday workout achievements stay in your collection while their qualifying records remain.
+Eight seasonal themes follow your device’s local date and light/dark preference, then return to phosphor after the holiday. Holiday workout achievements remain in your collection while their qualifying records remain.
+
+| Holiday | Theme | Achievement |
+| --- | --- | --- |
+| New Year’s Day · January 1 | Midnight blue & gold | First Rep of the Year |
+| St. Patrick’s Day · March 17 | Emerald & gold | Luck Is Earned |
+| Easter Sunday · Western calendar | Lavender & mint | Spring Loaded |
+| Independence Day · July 4 | Navy, cream & red | Stars, Stripes & Sweat |
+| Halloween · October 31 | Orange & purple | Graveyard Gains |
+| Veterans Day · November 11 | Olive & brass | Built to Serve |
+| US Thanksgiving · Fourth Thursday in November | Copper & cream | Grateful Gains |
+| Christmas Day · December 25 | Red & green | Sleigh the Workout |
+
+Log a full AFT, individual AFT event practice, a completed ruck of at least one mile, or a completed uninterrupted four-mile run on the holiday to earn its badge. Manual and practice entries count, including saved results from previous years. Body measurements alone do not qualify. Themes use the actual holiday date, rather than a substituted federal observance weekday.
 
 ## Your records and privacy
 
 Fitness records stay on your device. There are no accounts, ads or analytics, and the app does not upload your workouts or measurements. Optional GitHub update checks use the network; GitHub receives normal connection information such as your IP address.
 
-**Export a JSON backup before uninstalling or moving to another phone.** Android automatic backup is disabled, and uninstalling deletes local records. JSON backups can be restored in the app; restoring replaces the current records and profile after confirmation. CSV exports are for spreadsheets, not restoration. Exported files contain personal measurements in plain text, so store them somewhere private. Weekly in-app backup reminders are available in Settings.
+**Export a JSON backup before uninstalling or moving to another phone.** Android automatic backup is disabled, and uninstalling deletes local records. JSON imports show a preview first. Merge adds history while keeping your profile, settings and existing versions of conflicting records; Replace restores the backup’s records and settings. Duplicate detection uses record IDs, preserving distinct entries with matching values. A local pre-import recovery copy is available in Settings → Data & backups; it does not survive uninstalling. CSV exports are for spreadsheets, not restoration. Exported files contain personal measurements in plain text, so store them somewhere private. Weekly in-app backup reminders are available in Settings. Saved-record deletions offer a temporary Undo action in the confirmation message.
+
+New backups use schema 6 and require an app version that supports individual event practice. Older backups remain importable. Individual event practice does not count as a complete AFT or readiness evidence.
 
 GPS tracking continues with the screen off using an active-workout notification. Distance and pace are estimates, and saved sessions do not include route coordinates.
 
@@ -61,10 +93,10 @@ When an update is available, open its GitHub release page, download the new APK 
 
 ## Build and contribute
 
-The app uses native Kotlin and Jetpack Compose. To work on it, open the project in Android Studio with **JDK 21** and **Android SDK Platform 37.0** installed. From the project root:
+The app uses native Kotlin and Jetpack Compose. To work on it, open the project in Android Studio with its **bundled JDK 25** (or JDK 21) and **Android SDK Platform 37.2** installed. From the project root:
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 ```
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Use a signed release APK for distribution.

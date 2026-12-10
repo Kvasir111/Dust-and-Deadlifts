@@ -121,6 +121,7 @@ internal fun seasonalColors(dark: Boolean, holiday: Holiday?): ColorScheme {
             outline = Color(0xFF74849B), outlineVariant = Color(0xFFD1DAE9), surfaceTint = Color(0xFF705300)
         )
         null -> base
+        else -> additionalSeasonalColors(base, dark, holiday)
     }
 }
 
