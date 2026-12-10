@@ -9,11 +9,12 @@ Open the repository in Android Studio Rabbit 3 (2026.2.3) or a compatible newer 
 For terminal builds, set `JAVA_HOME` to JDK 21 or the bundled JDK 25 and `ANDROID_HOME` to your SDK:
 
 ```sh
-./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+scripts/check.sh
 ```
 
-For an isolated preview that can coexist with the installed app:
+This runs the validation scripts' host safety tests, preview JVM tests, APK build and lint. It requires Bash, Python 3, the configured JDK and Android SDK; Python packages are not needed. It works from any directory and always uses the wrapper with `--no-daemon`. `scripts/check.sh --release` checks release unit tests, APK and lint instead; signing still follows the release guide. Neither command cleans build output or packages/publishes a release.
+
+For just an isolated preview that can coexist with the installed app:
 
 ```sh
 ./gradlew --no-daemon -PpreviewBuild=true :app:assembleDebug
@@ -64,7 +65,7 @@ Emulator verification uses simulated coordinates. Outdoor GPS accuracy, device p
 
 Records are stored as schema-versioned JSON using `AtomicFile`. Reads and writes run on an IO dispatcher through a shared repository with a serialized writer. Invalid backups are rejected before replacing data; a read failure preserves the file and opens recovery rather than silently resetting records.
 
-Backup schema 5 imports schemas 1–4. Restoring replaces the profile and records after confirmation and is blocked during an active workout. Update preferences and cached releases are device-local and excluded from fitness backups.
+Backup schema 6 imports schemas 1–5. Restoring replaces the profile and records after confirmation and is blocked during an active workout. Update preferences and cached releases are device-local and excluded from fitness backups.
 
 Overview charts use real dates, support practice/record filters, and offer selectable points with text alternatives. Editing an entry keeps its ID instead of adding a second result. Incomplete or interrupted runs are excluded from completed-run trends.
 
@@ -76,16 +77,29 @@ The app uses a white and phosphor-green palette, system/light/dark modes, scalab
 
 Settings groups profile, appearance, goals, workout audio, backups, updates and app information into separate screens. Submenus use a persistent toolbar Back button and hide the main navigation to preserve room for forms and enlarged text. Overview, Body and Settings each have a dedicated transparent Trail Veteran pose; the built-in image-generation prompts are saved in [`monke-settings-refresh-prompts.txt`](../design/branding/monke-settings-refresh-prompts.txt).
 
-Run unit tests and lint with the build command above. For instrumented UI checks on a connected device:
+Run unit tests and lint with `scripts/check.sh`. For instrumented UI checks, start and unlock an emulator, then run:
 
 ```sh
-./gradlew --no-daemon -PpreviewBuild=true :app:assembleDebug :app:assembleDebugAndroidTest
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w com.aft.tracker.preview.test/androidx.test.runner.AndroidJUnitRunner
+python3 scripts/test_device.py
+# Select a device and only the relevant flows:
+python3 scripts/test_device.py --serial emulator-5554 --flow records --flow imports
 ```
 
-Use a disposable preview profile and restore it afterward: record-management flows deliberately create, edit, import and delete sample records. The platform flow also requires precise location, notification permission and device location enabled; restore prior permission and location settings afterward. Use the direct runner above rather than `connectedDebugAndroidTest`, whose install lifecycle may remove the target app. Terminal commands use `--no-daemon` to avoid sharing a Flatpak-started daemon with host Android Studio across different `/tmp` namespaces.
+The runner builds both preview APKs, verifies their application IDs and test target, and runs `platform`, `records`, `imports`, `library` and `holidays` separately with fresh sample profiles. `--skip-build` uses existing APKs and still verifies their IDs. Multiple connected devices require `--serial`. Only a booted emulator's primary Android user is supported; physical devices are refused. It never invokes `connectedDebugAndroidTest` or uninstalls either app. Preview/test APKs remain installed and the preview app is left stopped; previous APK binaries are not restored.
+
+The scripts support Linux/macOS shells; device locking uses Python's Unix `fcntl` module to prevent overlapping runs on the same emulator. If installation fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the existing preview was signed with another debug key. Use a dedicated emulator or the original debug signing key; the runner preserves the existing profile rather than uninstalling it.
+
+Before installing or replacing data, the runner refuses active or paused workouts and unreadable checkpoints. It snapshots the preview's files (including recovery files), preferences, databases, no-backup storage and cache. Each run temporarily grants tracking permissions and enables device location. A `finally` block restores and verifies saved file contents, permission grants/user flags, location and font scale after success, failure, Ctrl-C or SIGTERM. It does not change the clock or display density. Keep the emulator idle during testing; do not use the app or change system settings while flows run.
+
+Private snapshots, per-flow logs and generated PNGs are saved under `app/build/reports/device-validation/<timestamp>/`, ignored by Git and created with owner-only access. These snapshots contain personal records; keep them local and delete the run directory when recovery is no longer needed. Screenshots are not automatically copied into tracked design assets. If the emulator disconnects, the process is killed, or restoration fails, reconnect the same emulator and run the recovery command printed by the runner, for example:
+
+```sh
+python3 scripts/test_device.py --serial emulator-5554 --restore app/build/reports/device-validation/YYYYMMDD-HHMMSS
+```
+
+Recovery verifies the emulator serial, system-image fingerprint, archive paths and checksum before replacing preview data with the snapshot. It discards any preview changes made since that snapshot; use it before resuming personal use. Recovery requires the debuggable preview package to remain installed. Snapshots do not include APK binaries, Android notification channels, app-op overrides or other package-manager state beyond the tracked runtime grants/user flags. Use a dedicated emulator when those system-level settings need complete isolation. A newly installed preview remains installed with empty restored private storage. Do not clean build output until an interrupted run has been recovered.
+
+The host safety tests can also run alone with `python3 -B -m unittest discover -s scripts/tests -v`. Terminal commands use `--no-daemon` to avoid sharing a Flatpak-started daemon with host Android Studio across different `/tmp` namespaces.
 
 The current AFT/body instrumented flow covers logging, editing, activity recreation and deletion. Manual emulator checks additionally cover light/dark appearance, large text, narrow and landscape layouts, and tablet navigation. TalkBack and outdoor GPS behavior remain physical-device checks. Historical verification logs are available in Git history rather than maintained as current release guarantees.
 

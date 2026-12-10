@@ -5,6 +5,7 @@ local.properties
 **/build/
 *.iml
 .local-tools/
+__pycache__/
 
 # Private release-signing material (never commit or upload these).
 keystore.properties

@@ -35,6 +35,7 @@ Read the build files for current versions rather than assuming versions from cha
 
 ## Verification
 
+- Use `scripts/check.sh` for preview build/JVM tests/lint and host safety checks; `--release` selects release validation. For device checks, use `python3 scripts/test_device.py` (optional `--serial` and repeated `--flow`); it snapshots/restores the preview profile and runs each flow separately. Recovery and private-report handling are documented in [docs/development.md](docs/development.md).
 - Run checks appropriate to the change. Use JVM tests for scoring, dates, eligibility, persistence and migrations; inspect UI changes on the emulator in light/dark and enlarged text. Do not rebuild or repeat broad checks after successful validation unless a change or unresolved concern warrants it. Documentation-only changes need document/link and diff checks, not Android builds.
 - For release or toolchain changes, also run `./gradlew --no-daemon :app:testReleaseUnitTest :app:assembleRelease :app:lintRelease` with the environment above.
 - Build device tests with `./gradlew --no-daemon -PpreviewBuild=true :app:assembleDebug :app:assembleDebugAndroidTest`. Install both APKs only into an isolated preview profile. Device package: `com.aft.tracker.preview`; test runner: `com.aft.tracker.preview.test/androidx.test.runner.AndroidJUnitRunner`.

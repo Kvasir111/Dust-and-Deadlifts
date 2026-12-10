@@ -96,10 +96,10 @@ When an update is available, open its GitHub release page, download the new APK 
 The app uses native Kotlin and Jetpack Compose. To work on it, open the project in Android Studio with its **bundled JDK 25** (or JDK 21) and **Android SDK Platform 37.2** installed. From the project root:
 
 ```sh
-./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+scripts/check.sh
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Use a signed release APK for distribution.
+This checks the preview build, JVM tests, lint and validation-script safety tests. The preview APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With an emulator running, use `python3 scripts/test_device.py` for the five isolated device flows. See the development guide for recovery and reporting details. Use a signed release APK for distribution.
 
 - [Development guide](docs/development.md): build setup, preview builds, scoring data and tracking behavior.
 - [Release guide](docs/releasing.md): signing, APK packaging, publishing and update checks.
