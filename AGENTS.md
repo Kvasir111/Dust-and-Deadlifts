@@ -53,4 +53,6 @@ Read the build files for current versions rather than assuming versions from cha
 
 ## Releases and credentials
 
-Follow [docs/releasing.md](docs/releasing.md). Reuse the established signing key; never print, commit or upload keystores, signing passwords or `keystore.properties`. The user normally signs through Android Studio's APK wizard. Preserve existing signed artifacts before removing build output. Version bumps, release assets and publication must match the authorized release task; unsigned/debug/preview APKs are not distribution releases.
+Follow [docs/releasing.md](docs/releasing.md). Reuse the established signing key; never print credentials or commit/upload signing material as source or release assets. Local signing uses private `keystore.properties`; Android Studio's APK wizard remains supported. Preserve existing signed artifacts before removing build output. Version bumps, release assets and publication must match the authorized release task; unsigned/debug/preview APKs are not distribution releases.
+
+GitHub Actions releases use the encrypted signing secrets documented in [docs/automated-releases.md](docs/automated-releases.md). Only `v*` tag pushes publish; manual workflow dispatch is checks-only. Keep the pinned certificate and action revisions verified. Private one-time secret exports under `.local-tools/` stay local and ignored; never print their contents.

@@ -2,6 +2,8 @@
 
 [Back to the README](../README.md)
 
+For automatic signed builds and uploads, use the [GitHub Actions release setup](automated-releases.md). After its one-time secret setup, pushing a version tag tests, signs and publishes the release. A manual Actions run checks the setup without publishing. The steps below remain available for local/manual releases.
+
 For an existing signing setup, start by increasing `versionCode` and `versionName` in [`app/build.gradle.kts`](../app/build.gradle.kts), then follow steps 3–5 using the new version. **Reuse the original signing key.** The `0.4.0` filenames and tag below are examples; every tag, asset filename and APK version must match the version you are publishing.
 
 
@@ -93,7 +95,7 @@ References: [GitHub release instructions](https://docs.github.com/en/repositorie
 
 ## How the app discovers updates
 
-The app checks the public latest-release endpoint for `Kvasir111/Dust-and-Deadlifts`. It accepts stable tags in the form `vMAJOR.MINOR.PATCH` with a nonempty uploaded asset named exactly `Dust-and-Deadlifts-MAJOR.MINOR.PATCH.apk` at the expected HTTPS GitHub download URL. Drafts, prereleases and releases without the expected APK do not qualify.
+The app checks the public latest-release endpoint for `Kvasir111/Dust-and-Deadlifts`. The source now accepts stable tags in the form `vMAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH` with a nonempty uploaded asset named exactly `Dust-and-Deadlifts-MAJOR.MINOR.PATCH.apk` at the expected HTTPS GitHub download URL. Drafts, prereleases and releases without the expected APK do not qualify. The published 0.5.0 and 0.6.0 APKs require the `v` prefix, so continue publishing `v`-prefixed tags for compatibility with existing installations. The corrected parser must ship in a new version; it does not change already-installed APKs.
 
 Automatic checks on app open are enabled by default and limited to once per 24 hours. Optional background alerts are off by default and check approximately daily; Android scheduling, connectivity and GitHub rate limits can delay them. This is polling, so publishing does not immediately notify every device.
 

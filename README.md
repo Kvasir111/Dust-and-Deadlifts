@@ -105,6 +105,7 @@ This checks the preview build, JVM tests, lint and validation-script safety test
 
 - [Development guide](docs/development.md): build setup, preview builds, scoring data and tracking behavior.
 - [Release guide](docs/releasing.md): signing, APK packaging, publishing and update checks.
+- [Automated releases](docs/automated-releases.md): one-time GitHub signing setup, then publish by pushing a version tag.
 - [Report a bug or suggest a feature](https://github.com/Kvasir111/Dust-and-Deadlifts/issues).
 
 Heading font: [Gimme Danger by imagex](docs/font-attribution.md) (free for personal use; see the linked license notes).

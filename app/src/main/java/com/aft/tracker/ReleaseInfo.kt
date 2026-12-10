@@ -25,7 +25,7 @@ data class ReleaseInfo(val version: AppVersion, val tag: String, val page: Strin
             if (json.getBoolean("draft") || json.getBoolean("prerelease")) return null
             val tag = json.getString("tag_name")
             val version = AppVersion.parse(tag) ?: return null
-            if (tag != "v$version") return null
+            if (tag != "v$version" && tag != version.toString()) return null
             val page = "$REPOSITORY/releases/tag/$tag"
             if (json.getString("html_url") != page) return null
             val name = "Dust-and-Deadlifts-$version.apk"

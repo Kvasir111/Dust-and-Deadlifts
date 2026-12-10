@@ -31,7 +31,35 @@ class ReleaseInfoTest {
         assertNull(ReleaseInfo.parse(release().put("draft",true).toString()))
         assertNull(ReleaseInfo.parse(release().put("prerelease",true).toString()))
         assertNull(ReleaseInfo.parse(release("v0.4.1-beta").toString()))
-        assertNull(ReleaseInfo.parse(release("0.4.1").toString()))
+        assertNull(ReleaseInfo.parse(release("release-0.4.1").toString()))
+    }
+    @Test fun `published unprefixed 0_6_0 release is offered to older installations`() {
+        val json = release("0.6.0")
+        val info = requireNotNull(ReleaseInfo.parse(json.toString()))
+        assertEquals(AppVersion(0, 6, 0), info.version)
+        assertEquals("0.6.0", info.tag)
+        assertEquals("${ReleaseInfo.REPOSITORY}/releases/tag/0.6.0", info.page)
+        assertEquals("${ReleaseInfo.REPOSITORY}/releases/download/0.6.0/Dust-and-Deadlifts-0.6.0.apk", info.apk)
+        assertTrue(info.version > AppVersion(0, 5, 0))
+        assertFalse(info.version > AppVersion(0, 6, 0))
+        assertFalse(info.version > AppVersion(0, 6, 1))
+    }
+    @Test fun `both canonical tag formats retain strict download validation`() {
+        for (tag in listOf("v0.6.0", "0.6.0")) {
+            assertNotNull(ReleaseInfo.parse(release(tag).toString()))
+            for (replacement in listOf(
+                "${ReleaseInfo.REPOSITORY}/releases/download/${if (tag.startsWith("v")) "0.6.0" else "v0.6.0"}/Dust-and-Deadlifts-0.6.0.apk",
+                "https://github.com/other/repo/releases/download/$tag/Dust-and-Deadlifts-0.6.0.apk",
+                "${ReleaseInfo.REPOSITORY}/releases/download/$tag/Dust-and-Deadlifts-0.6.0.apk?redirect=evil"
+            )) {
+                val json = release(tag)
+                json.getJSONArray("assets").getJSONObject(0).put("browser_download_url", replacement)
+                assertNull(ReleaseInfo.parse(json.toString()))
+            }
+        }
+        for (tag in listOf("v00.6.0", "00.6.0", "V0.6.0", "0.6.0+build", "0.6.0-beta", "0.6.0/other")) {
+            assertNull(ReleaseInfo.parse(release(tag).toString()))
+        }
     }
     @Test fun `source archives debug APKs incomplete and mismatched uploads are ignored`() {
         assertNull(ReleaseInfo.parse(release().put("assets",JSONArray()).toString()))
