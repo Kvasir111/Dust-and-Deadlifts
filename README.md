@@ -27,7 +27,7 @@ Choose the APK in Assets; the source-code archives are for development. The app 
 | **Am I ready?** | Compare your latest AFT, four-mile run and ruck against current course targets. Default to record events within 90 days; adjust the window or include practice. |
 | **Progress** | See longitudinal charts and history across all four activities. Save both practice sessions and record events, and filter charts by session type. |
 | **Achievements** | Earn 38 milestones for passing tests, faster times, distance and consistency. Celebrations are optional. |
-| **Training library** | Browse original training plans and guides for strength, rucking, running and AFT prep. Filter by focus or free access; see fit notes and open the original source. |
+| **Monke Field Manual** | Read offline AFT, ruck and training guides, including Army Preparation and Recovery Drill references. Browse training programs; search and bookmark guides/programs; plan pace and splits; keep editable checklists and personal notes. |
 | **Settings & backups** | Choose light, dark or system appearance; customize requirements and goals; export JSON backups or CSV history. |
 
 Default course targets are **four miles in 40 minutes**, **6.2 miles with at least 48 lb in under 1 hour 45 minutes**, and a **passing AFT**. Customize these for your course and job, including whether Combat AFT standards are required.
@@ -36,7 +36,9 @@ This is a personal training aid. Confirm your current course requirements and of
 
 ## Find your next training block
 
-Open **Training plans & resources** from Overview or Settings to browse the **Monke Field Manual**. The library keeps brief summaries available offline; full programs open in your browser.
+Open **Manual** in the main navigation, or the **Monke Field Manual** shortcut on Overview. The library keeps brief summaries available offline; full programs open in your browser. Settings is available from the gear in the top bar.
+
+Use **Guides** for quick references, **Programs** for the curated library, **Pace tools** for mile/km plans, **Checklists** for personal and course preparation, and **Notes** for your own observations. The drill guides list the ten Preparation Drill exercises and eight Recovery Drill movements, with chapter references to [ATP 7-22.02](https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf). Full execution instructions stay at the official source. Save notes explicitly; saved notes, checklist changes and bookmarks are included in JSON backups.
 
 | Source | Focus | Access |
 | --- | --- | --- |
@@ -81,7 +83,7 @@ Fitness records stay on your device. There are no accounts, ads or analytics, an
 
 **Export a JSON backup before uninstalling or moving to another phone.** Android automatic backup is disabled, and uninstalling deletes local records. JSON imports show a preview first. Merge adds history while keeping your profile, settings and existing versions of conflicting records; Replace restores the backup’s records and settings. Duplicate detection uses record IDs, preserving distinct entries with matching values. A local pre-import recovery copy is available in Settings → Data & backups; it does not survive uninstalling. CSV exports are for spreadsheets, not restoration. Exported files contain personal measurements in plain text, so store them somewhere private. Weekly in-app backup reminders are available in Settings. Saved-record deletions offer a temporary Undo action in the confirmation message.
 
-New backups use schema 6 and require an app version that supports individual event practice. Older backups remain importable. Individual event practice does not count as a complete AFT or readiness evidence.
+New backups use schema 7 and include Field Manual notes, checklists and bookmarks. Backups from schemas 1–6 remain importable. Older app versions cannot import schema 7. Individual event practice does not count as a complete AFT or readiness evidence.
 
 GPS tracking continues with the screen off using an active-workout notification. Distance and pace are estimates, and saved sessions do not include route coordinates.
 
@@ -99,7 +101,7 @@ The app uses native Kotlin and Jetpack Compose. To work on it, open the project 
 scripts/check.sh
 ```
 
-This checks the preview build, JVM tests, lint and validation-script safety tests. The preview APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With an emulator running, use `python3 scripts/test_device.py` for the five isolated device flows. See the development guide for recovery and reporting details. Use a signed release APK for distribution.
+This checks the preview build, JVM tests, lint and validation-script safety tests. The preview APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With an emulator running, use `python3 scripts/test_device.py` for the six isolated device flows. See the development guide for recovery and reporting details. Use a signed release APK for distribution.
 
 - [Development guide](docs/development.md): build setup, preview builds, scoring data and tracking behavior.
 - [Release guide](docs/releasing.md): signing, APK packaging, publishing and update checks.

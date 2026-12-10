@@ -65,7 +65,7 @@ Emulator verification uses simulated coordinates. Outdoor GPS accuracy, device p
 
 Records are stored as schema-versioned JSON using `AtomicFile`. Reads and writes run on an IO dispatcher through a shared repository with a serialized writer. Invalid backups are rejected before replacing data; a read failure preserves the file and opens recovery rather than silently resetting records.
 
-Backup schema 6 imports schemas 1–5. Restoring replaces the profile and records after confirmation and is blocked during an active workout. Update preferences and cached releases are device-local and excluded from fitness backups.
+Backup schema 7 imports schemas 1–6. Restoring replaces the profile and records after confirmation and is blocked during an active workout. Update preferences and cached releases are device-local and excluded from fitness backups.
 
 Overview charts use real dates, support practice/record filters, and offer selectable points with text alternatives. Editing an entry keeps its ID instead of adding a second result. Incomplete or interrupted runs are excluded from completed-run trends.
 
@@ -73,9 +73,15 @@ Achievements are derived from saved records. Editing or deleting records can rev
 
 ## Interface and verification
 
+The expanded Manual's guide sources, tools and schema 7 persistence are documented in [field-manual.md](field-manual.md).
+
 The app uses a white and phosphor-green palette, system/light/dark modes, scalable text and native Material controls. Trail Veteran artwork and section mascots are decorative; navigation and actions retain descriptive text. Preview screenshots and artwork live in [`design/`](../design/).
 
 Settings groups profile, appearance, goals, workout audio, backups, updates and app information into separate screens. Submenus use a persistent toolbar Back button and hide the main navigation to preserve room for forms and enlarged text. Overview, Body and Settings each have a dedicated transparent Trail Veteran pose; the built-in image-generation prompts are saved in [`monke-settings-refresh-prompts.txt`](../design/branding/monke-settings-refresh-prompts.txt).
+
+The five primary destinations are Overview, AFT, Body, Track and Manual. The Monke Field Manual is a primary page with persistent navigation, a book icon and its existing Overview shortcut. Its filters, expanded source notes and scroll state survive switching destinations and activity recreation. Settings opens through the top-bar gear; closing it returns to the previous primary destination, and Back from a settings detail first returns to the settings index. System Back from a primary destination returns to Overview. The same destinations appear in the tablet rail and the modal rail used for narrow, short or enlarged-text windows. Forms and achievements retain their existing Back controls.
+
+Navigation verification: preview build, lint and 75 JVM tests passed. The library, AFT/body record and platform tracking flows passed independently on an isolated Android 17 emulator. Library coverage includes switching sections, saved filters, activity recreation, system Back, Settings return navigation, browser handoff, light/dark, 200% text and the tablet rail. The enlarged-text toolbar uses “Manual” to keep both navigation and Settings accessible. Sample screenshots are under `design/preview/navigation-manual-*.png`.
 
 Run unit tests and lint with `scripts/check.sh`. For instrumented UI checks, start and unlock an emulator, then run:
 
@@ -85,7 +91,7 @@ python3 scripts/test_device.py
 python3 scripts/test_device.py --serial emulator-5554 --flow records --flow imports
 ```
 
-The runner builds both preview APKs, verifies their application IDs and test target, and runs `platform`, `records`, `imports`, `library` and `holidays` separately with fresh sample profiles. `--skip-build` uses existing APKs and still verifies their IDs. Multiple connected devices require `--serial`. Only a booted emulator's primary Android user is supported; physical devices are refused. It never invokes `connectedDebugAndroidTest` or uninstalls either app. Preview/test APKs remain installed and the preview app is left stopped; previous APK binaries are not restored.
+The runner builds both preview APKs, verifies their application IDs and test target, and runs `platform`, `records`, `imports`, `library`, `holidays` and `manual` separately with fresh sample profiles. `--skip-build` uses existing APKs and still verifies their IDs. Multiple connected devices require `--serial`. Only a booted emulator's primary Android user is supported; physical devices are refused. It never invokes `connectedDebugAndroidTest` or uninstalls either app. Preview/test APKs remain installed and the preview app is left stopped; previous APK binaries are not restored.
 
 The scripts support Linux/macOS shells; device locking uses Python's Unix `fcntl` module to prevent overlapping runs on the same emulator. If installation fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the existing preview was signed with another debug key. Use a dedicated emulator or the original debug signing key; the runner preserves the existing profile rather than uninstalling it.
 
@@ -111,7 +117,7 @@ All palettes honor Automatic, Light and Dark appearance. The theme refreshes at 
 
 The Seasonal category has eight badges, bringing the catalog to 38. An AFT, individual AFT event practice, completed ruck of at least one mile, or completed uninterrupted four-mile run on the holiday qualifies. Practice and manual entries count; body measurements alone do not. AFTs and event practice use their saved date, and workouts use their start date in the device’s current time zone, consistent with history and existing date-based badges. Paused practice rucks can count toward these participation badges. Individual event practice only contributes to seasonal participation badges; it does not become a full AFT, readiness evidence, or evidence for the existing consistency badges.
 
-Badges are derived from all saved years, remain visible outside the holiday, and can be revoked by correcting or deleting qualifying records. Existing Christmas and New Year badge IDs are preserved. The current backup schema 6 already preserves all qualifying records and seen badge IDs; no migration is required. Unit coverage includes moving dates, exact holiday boundaries, cross-year history, ineligible sessions, edit/deletion behavior, event-practice isolation and text/action contrast in both appearances. `HolidayThemeTest` previews explicit dates without modifying the emulator clock or records, checks the greeting and workout action for every light/dark theme, and checks a long greeting at 200% text size.
+Badges are derived from all saved years, remain visible outside the holiday, and can be revoked by correcting or deleting qualifying records. Existing Christmas and New Year badge IDs are preserved. Backup schema 7 preserves all qualifying records and seen badge IDs; seasonal themes do not require a separate migration. Unit coverage includes moving dates, exact holiday boundaries, cross-year history, ineligible sessions, edit/deletion behavior, event-practice isolation and text/action contrast in both appearances. `HolidayThemeTest` previews explicit dates without modifying the emulator clock or records, checks the greeting and workout action for every light/dark theme, and checks a long greeting at 200% text size.
 
 Seasonal-theme validation: debug and release builds and lint passed, with 75 JVM tests passing per variant. The dedicated emulator test passed all 16 holiday/appearance combinations and the 200% text check. Component preview screenshots are under `design/preview/seasonal-*.png`; these use the real theme, banners and cards with an isolated preview panel. Existing emulator records were verified unchanged, and the device clock and display settings were untouched.
 

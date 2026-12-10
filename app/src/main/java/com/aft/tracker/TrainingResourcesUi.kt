@@ -19,7 +19,7 @@ internal fun TrainingLibraryEntry(open: () -> Unit) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_training_book), null)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Training plans & resources", style = MaterialTheme.typography.titleMedium)
+                Text("Monke Field Manual", style = MaterialTheme.typography.titleMedium)
                 Text("Strength, rucking, running and AFT prep", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -28,14 +28,16 @@ internal fun TrainingLibraryEntry(open: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TrainingLibraryScreen() {
+internal fun ColumnScope.TrainingPrograms(query: String, savedOnly: Boolean, preferences: ManualPreferences, busy: Boolean, bookmark: (String) -> Unit) {
     var focus by rememberSaveable { mutableStateOf<TrainingFocus?>(null) }
     var freeOnly by rememberSaveable { mutableStateOf(false) }
     var failedUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val uri = LocalUriHandler.current
-    val resources = TrainingResources.matching(focus, freeOnly)
-    Page(focus to freeOnly) {
-        MonkeBanner(MonkeSection.LIBRARY, compact = true)
+    val resources = TrainingResources.matching(focus, freeOnly).filter {
+        (!savedOnly || "program.${it.id}" in preferences.bookmarks) &&
+            (query.isBlank() || listOf(it.title, it.provider, it.summary, it.fit).any { text -> text.contains(query.trim(), true) })
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Choose a training block. Read the full plan at its original source.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = focus == null, onClick = { focus = null }, label = { Text("All resources") })
@@ -48,10 +50,12 @@ internal fun TrainingLibraryScreen() {
             Switch(checked = freeOnly, onCheckedChange = { freeOnly = it }, modifier = Modifier.semantics { contentDescription = "Free resources only" })
         }
         Text("${resources.size} ${if (resources.size == 1) "resource" else "resources"}", style = MaterialTheme.typography.labelLarge)
+        if (resources.isEmpty()) Text("No programs match. Try another search or filter.")
         resources.forEach { resource ->
             key(resource.id) {
                 Panel(resource.kind, featured = true) {
                     Text(resource.title, style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = { bookmark("program.${resource.id}") }, enabled = !busy) { Text(if ("program.${resource.id}" in preferences.bookmarks) "Remove bookmark" else "Bookmark program") }
                     Text(resource.provider, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = MaterialTheme.shapes.small) {
                         Text(resource.access.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))

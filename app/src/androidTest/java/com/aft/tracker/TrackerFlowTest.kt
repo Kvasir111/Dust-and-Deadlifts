@@ -26,11 +26,11 @@ class TrackerFlowTest {
 
     @Test fun logEditAndDeleteFitnessAndBodyRecords() {
         waitFor("Monke Evolution")
-        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithTag("settings.open").performClick()
         tap("Appearance & celebrations")
         rule.onNodeWithContentDescription("Achievement celebrations").performClick()
         rule.onNodeWithContentDescription("Back to settings").performClick()
-        rule.onNodeWithText("Overview").performClick()
+        rule.onNodeWithContentDescription("Close settings").performClick()
         tap("Log an AFT")
         waitFor("New AFT")
         fill("Age on test date", "22")

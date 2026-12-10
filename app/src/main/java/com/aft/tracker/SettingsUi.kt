@@ -27,7 +27,7 @@ internal enum class SettingsPage(val title: String, val summary: String, val ico
 }
 
 @Composable
-internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, appearance: (AppearanceMode) -> Unit, export: () -> Unit, restore: () -> Unit, training: TrainingPreferences, saveTraining: (TrainingPreferences) -> Unit, csv: () -> Unit, celebrations: Boolean, saveCelebrations: (Boolean) -> Unit, destination: SettingsPage?, navigate: (SettingsPage?) -> Unit, recoveryAvailable: Boolean = false, recover: () -> Unit = {}, openLibrary: () -> Unit = {}) {
+internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, appearance: (AppearanceMode) -> Unit, export: () -> Unit, restore: () -> Unit, training: TrainingPreferences, saveTraining: (TrainingPreferences) -> Unit, csv: () -> Unit, celebrations: Boolean, saveCelebrations: (Boolean) -> Unit, destination: SettingsPage?, navigate: (SettingsPage?) -> Unit, recoveryAvailable: Boolean = false, recover: () -> Unit = {}) {
     var age by rememberSaveable(profile.age) { mutableStateOf(profile.age.toString()) }
     var standard by rememberSaveable(profile.standard) { mutableStateOf(profile.standard) }
     var metric by rememberSaveable(profile.metric) { mutableStateOf(profile.metric) }
@@ -41,7 +41,6 @@ internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, 
         if (page == null) {
             MonkeBanner(MonkeSection.SETTINGS, compact = LocalDensity.current.fontScale > 1.25f)
             SettingsGroup("Training", listOf(SettingsPage.PROFILE, SettingsPage.GOALS, SettingsPage.TRACKING), busy, navigate)
-            TrainingLibraryEntry(openLibrary)
             SettingsGroup("Your app", listOf(SettingsPage.APPEARANCE, SettingsPage.UPDATES), busy, navigate)
             SettingsGroup("Data & information", listOf(SettingsPage.DATA, SettingsPage.ABOUT), busy, navigate)
             Text("Dust & Deadlifts · ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

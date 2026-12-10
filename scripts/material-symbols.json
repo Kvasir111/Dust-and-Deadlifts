@@ -135,6 +135,18 @@
       "mirrored": false
     },
     {
+      "name": "MenuBook",
+      "symbol": "menu_book",
+      "filled": false,
+      "mirrored": false
+    },
+    {
+      "name": "MenuBookFilled",
+      "symbol": "menu_book",
+      "filled": true,
+      "mirrored": false
+    },
+    {
       "name": "MilitaryTech",
       "symbol": "military_tech",
       "filled": false,

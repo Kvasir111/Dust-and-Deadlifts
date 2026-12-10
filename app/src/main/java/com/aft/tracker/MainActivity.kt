@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +42,7 @@ import androidx.core.view.WindowCompat
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private var ruckRequest by mutableIntStateOf(0)
@@ -76,7 +78,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Tab(val title: String, val icon: Int, val selectedIcon: Int) {
     OVERVIEW("Overview", AppIcons.Dashboard, AppIcons.DashboardFilled), FITNESS("AFT", AppIcons.FitnessCenter, AppIcons.FitnessCenterFilled),
-    BODY("Body", AppIcons.Straighten, AppIcons.StraightenFilled), RUCK("Track", AppIcons.Hiking, AppIcons.HikingFilled), SETTINGS("Settings", AppIcons.Settings, AppIcons.SettingsFilled)
+    BODY("Body", AppIcons.Straighten, AppIcons.StraightenFilled), RUCK("Track", AppIcons.Hiking, AppIcons.HikingFilled), MANUAL("Manual", AppIcons.MenuBook, AppIcons.MenuBookFilled)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -88,18 +90,23 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAchievements by rememberSaveable { mutableStateOf(false) }
-    var showTrainingLibrary by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val useMenu = LocalDensity.current.fontScale > 1.3f || windowWidth < 360.dp || windowHeight < 480.dp
     val useRail = windowWidth >= 600.dp && !useMenu
-    val mainNavigation = form == null && !showAchievements && !showTrainingLibrary
+    val mainNavigation = form == null && !showAchievements && !showSettings
+    val manualState = rememberSaveableStateHolder()
     val navigationState = rememberWideNavigationRailState()
     LaunchedEffect(useMenu) { if (!useMenu) navigationState.collapse() }
-    val settingsDetail = tab == Tab.SETTINGS && settingsPage != null && form == null && !showAchievements && !showTrainingLibrary
+    val settingsDetail = showSettings && settingsPage != null
     val badges = remember(state.data.fitness, state.data.body, state.data.rucks, state.data.eventPractice, state.data.training.lastBackupAt, state.data.achievementPreferences.firstBackupAt) { AchievementEngine.evaluate(state.data, vm.table) }
     var practiceTab by rememberSaveable { mutableStateOf(false) }
+    var manualPracticeEvent by rememberSaveable { mutableStateOf(Event.MDL) }
+    var manualWorkoutKind by rememberSaveable { mutableStateOf<WorkoutKind?>(null) }
+    var manualWorkoutMeters by rememberSaveable { mutableStateOf<Double?>(null) }
+    var manualWorkoutSeconds by rememberSaveable { mutableStateOf<Int?>(null) }
     var restoreConfirm by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -107,7 +114,7 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> uri?.let(vm::exportCsv) }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::previewImport) }
     val openForm: (String, String?) -> Unit = { type, id -> editId = id; form = type }
-    LaunchedEffect(notificationRequest) { if (notificationRequest > 0) { tab = Tab.RUCK; form = null; showAchievements = false; showTrainingLibrary = false } }
+    LaunchedEffect(notificationRequest) { if (notificationRequest > 0) { tab = Tab.RUCK; form = null; showAchievements = false; showSettings = false } }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -121,19 +128,35 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
             }
         }
     }
-    BackHandler(showTrainingLibrary) { showTrainingLibrary = false }
+    BackHandler(tab != Tab.OVERVIEW && mainNavigation) { tab = Tab.OVERVIEW }
+    BackHandler(showSettings) { if (!state.busy) { if (settingsPage != null) settingsPage = null else showSettings = false } }
     BackHandler(showAchievements) { showAchievements = false }
     BackHandler(form != null && !state.busy) { form = null }
+    val toolbarTitle = when {
+        form != null -> (if (editId == null) "New " else "Edit ") + when (form) {
+            "fitness" -> "AFT"
+            "practice" -> "event practice"
+            else -> "measurements"
+        }
+        showSettings -> "Settings"
+        showAchievements -> "Achievements"
+        tab == Tab.MANUAL -> if (useMenu) "Manual" else "Field Manual"
+        useMenu -> "Dust & DL"
+        else -> "Dust & Deadlifts"
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(title = { Text(if (form != null) (if (editId == null) "New " else "Edit ") + (when (form) { "fitness" -> "AFT"; "practice" -> "event practice"; else -> "measurements" }) else if (showTrainingLibrary) (if (useMenu) "Training" else "Training library") else if (showAchievements) "Achievements" else if (settingsDetail) "Settings" else if (useMenu) "Dust & DL" else "Dust & Deadlifts", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            TopAppBar(title = { Text(toolbarTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    if (showTrainingLibrary) IconButton(onClick = { showTrainingLibrary = false }) { AppIcon(AppIcons.ArrowBack, "Back from training library") }
+                    if (showSettings) IconButton(onClick = { if (settingsPage != null) settingsPage = null else showSettings = false }, enabled = !state.busy) { AppIcon(AppIcons.ArrowBack, if (settingsDetail) "Back to settings" else "Close settings") }
                     else if (showAchievements) IconButton(onClick = { showAchievements = false }) { AppIcon(AppIcons.ArrowBack, "Back") }
                     else if (form != null) IconButton(onClick = { form = null }, enabled = !state.busy) { AppIcon(AppIcons.ArrowBack, "Cancel entry") }
-                    else if (settingsDetail) IconButton(onClick = { settingsPage = null }, enabled = !state.busy) { AppIcon(AppIcons.ArrowBack, "Back to settings") }
                     else if (useMenu) IconButton(onClick = { scope.launch { navigationState.expand() } }) { AppIcon(AppIcons.Menu, "Open navigation") }
+                }, actions = {
+                    if (mainNavigation) IconButton(onClick = { settingsPage = null; showSettings = true }, modifier = Modifier.testTag("settings.open")) {
+                        AppIcon(AppIcons.Settings, "Settings")
+                    }
                 }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface))
         },
         bottomBar = {
@@ -152,19 +175,26 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
                         Text(state.fatalError!!)
                         PrimaryButton(onClick = { restoreConfirm = true }, enabled = !state.busy) { Text("Restore backup") }
                     }
-                    showTrainingLibrary -> TrainingLibraryScreen()
+                    showSettings -> Settings(state.data.profile, state.busy, vm::profile, vm::appearance, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, { if (state.data.activeRuck != null) vm.report("Finish or discard your active workout before restoring a backup.") else restoreConfirm = true }, state.data.training, vm::training, { csv.launch("dust-and-deadlifts-history-${LocalDate.now()}.csv") }, state.data.achievementPreferences.celebrations, vm::achievementCelebrations, settingsPage, { settingsPage = it }, state.recoveryAvailable, vm::previewRecovery)
                     showAchievements -> AchievementsScreen(badges)
                     else -> key(form, editId) {
                         when (form) {
                             "fitness" -> FitnessForm(state.data.profile.let { if (state.data.training.course.combatAft) it.copy(standard = Standard.COMBAT) else it }, state.data.fitness.find { it.id == editId }, vm.table, state.busy, vm::save)
-                            "practice" -> EventPracticeForm(state.data.profile, state.data.eventPractice.find { it.id == editId }, vm.table, state.busy, vm::save)
+                            "practice" -> EventPracticeForm(state.data.profile, state.data.eventPractice.find { it.id == editId }, vm.table, state.busy, vm::save, manualPracticeEvent)
                             "body" -> BodyForm(state.data.profile, state.data.body.find { it.id == editId }, state.busy, vm::save)
                             else -> when (tab) {
-                                Tab.OVERVIEW -> Overview(state.data, vm.table, badges, { showAchievements = true }, { tab = Tab.FITNESS; openForm("fitness", null) }, { tab = Tab.BODY; openForm("body", null) }, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, state.busy, vm::training, { tab = Tab.SETTINGS; settingsPage = SettingsPage.GOALS }, { showTrainingLibrary = true })
+                                Tab.OVERVIEW -> Overview(state.data, vm.table, badges, { showAchievements = true }, { tab = Tab.FITNESS; openForm("fitness", null) }, { tab = Tab.BODY; openForm("body", null) }, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, state.busy, vm::training, { showSettings = true; settingsPage = SettingsPage.GOALS }, { tab = Tab.MANUAL })
                                 Tab.FITNESS -> FitnessHistory(state.data.fitness, vm.table, { openForm("fitness", null) }, { openForm("fitness", it) }, { deleteId = it }, state.busy, state.data.eventPractice, practiceTab, { practiceTab = it }, { openForm("practice", null) }, { openForm("practice", it) })
                                 Tab.BODY -> BodyHistory(state.data.body, state.data.profile.metric, { openForm("body", null) }, { openForm("body", it) }, { deleteId = it }, state.busy)
-                                Tab.RUCK -> TrainingScreen(state.data, state.busy, vm::deleteRuck, vm::saveWorkout, vm::report, notificationRequest)
-                                Tab.SETTINGS -> Settings(state.data.profile, state.busy, vm::profile, vm::appearance, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, { if (state.data.activeRuck != null) vm.report("Finish or discard your active workout before restoring a backup.") else restoreConfirm = true }, state.data.training, vm::training, { csv.launch("dust-and-deadlifts-history-${LocalDate.now()}.csv") }, state.data.achievementPreferences.celebrations, vm::achievementCelebrations, settingsPage, { settingsPage = it }, state.recoveryAvailable, vm::previewRecovery, { showTrainingLibrary = true })
+                                Tab.RUCK -> TrainingScreen(state.data, state.busy, vm::deleteRuck, vm::saveWorkout, vm::report, notificationRequest, manualWorkoutKind, manualWorkoutMeters, manualWorkoutSeconds)
+                                Tab.MANUAL -> manualState.SaveableStateProvider("manual") {
+                                    FieldManualScreen(state.data, state.busy, vm::manual,
+                                        { event -> manualPracticeEvent = event; tab = Tab.FITNESS; practiceTab = true; openForm("practice", null) },
+                                        { kind, plan ->
+                                            manualWorkoutKind = kind; manualWorkoutMeters = plan?.meters; manualWorkoutSeconds = plan?.seconds?.roundToInt()
+                                            tab = Tab.RUCK
+                                        })
+                                }
                             }
                         }
                     }
@@ -181,7 +211,7 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     val newBadges = AchievementEngine.unseen(state.data, badges)
     if (!state.loading && state.fatalError == null && state.data.activeRuck == null && newBadges.isNotEmpty()) {
         AchievementCelebration(newBadges, state.busy, { vm.acknowledgeAchievements(newBadges.map { it.definition.id }.toSet()) }, {
-            vm.acknowledgeAchievements(newBadges.map { it.definition.id }.toSet()); form = null; showTrainingLibrary = false; showAchievements = true
+            vm.acknowledgeAchievements(newBadges.map { it.definition.id }.toSet()); form = null; showSettings = false; showAchievements = true
         })
     }
     if (deleteId != null) AlertDialog(onDismissRequest = { deleteId = null }, title = { Text("Delete this record?") }, text = { Text("This removes the entry from your history. You can undo it from the confirmation message.") },

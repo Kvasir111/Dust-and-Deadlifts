@@ -75,7 +75,7 @@ data class BodyRecord(
 }
 
 data class AppData(val profile: Profile = Profile(), val fitness: List<FitnessRecord> = emptyList(), val body: List<BodyRecord> = emptyList(),
-    val rucks: List<RuckRecord> = emptyList(), val activeRuck: RuckSession? = null, val training: TrainingPreferences = TrainingPreferences(), val achievementPreferences: AchievementPreferences = AchievementPreferences(), val eventPractice: List<EventPractice> = emptyList())
+    val rucks: List<RuckRecord> = emptyList(), val activeRuck: RuckSession? = null, val training: TrainingPreferences = TrainingPreferences(), val achievementPreferences: AchievementPreferences = AchievementPreferences(), val eventPractice: List<EventPractice> = emptyList(), val manual: ManualPreferences = ManualPreferences())
 
 class ScoreTable(reader: Reader) {
     private val thresholds: Map<Event, List<Pair<Int, List<Int?>>>> = reader.buffered().useLines { lines ->

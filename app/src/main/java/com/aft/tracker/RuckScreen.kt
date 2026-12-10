@@ -34,13 +34,13 @@ import kotlin.math.roundToLong
 private enum class GoalMode(val label: String) { DISTANCE("Distance only"), PACE("Target pace"), TIME("Target finish time") }
 
 @Composable
-internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Unit, saveWorkout: (RuckRecord) -> Unit, report: (String) -> Unit, focusRequest: Int = 0) {
+internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Unit, saveWorkout: (RuckRecord) -> Unit, report: (String) -> Unit, focusRequest: Int = 0, initialKind: WorkoutKind? = null, initialMeters: Double? = null, initialSeconds: Int? = null) {
     val context = LocalContext.current
     var unit by rememberSaveable { mutableStateOf(if (data.profile.metric) DistanceUnit.KILOMETERS else DistanceUnit.MILES) }
     var goalMode by rememberSaveable { mutableStateOf(GoalMode.TIME) }
-    var distance by rememberSaveable { mutableStateOf((data.training.course.ruckMeters / (if (data.profile.metric) 1000.0 else DistanceUnit.MILES.meters)).toString()) }
+    var distance by rememberSaveable { mutableStateOf(((initialMeters ?: data.training.course.ruckMeters) / (if (data.profile.metric) 1000.0 else DistanceUnit.MILES.meters)).toString()) }
     var pace by rememberSaveable { mutableStateOf(if (data.profile.metric) "9:20" else "15:00") }
-    var finishTime by rememberSaveable { mutableStateOf(formatDuration(data.training.goals.ruckSeconds.toLong())) }
+    var finishTime by rememberSaveable { mutableStateOf(formatDuration((initialSeconds ?: data.training.goals.ruckSeconds).toLong())) }
     var submitted by rememberSaveable { mutableStateOf(false) }
     var pendingSession by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingAction by rememberSaveable { mutableStateOf(RuckService.START) }
@@ -48,14 +48,14 @@ internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Un
     var locationOff by rememberSaveable { mutableStateOf(false) }
     var confirmation by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
-    var kind by rememberSaveable { mutableStateOf(data.activeRuck?.kind ?: WorkoutKind.RUCK) }
+    var kind by rememberSaveable { mutableStateOf(data.activeRuck?.kind ?: initialKind ?: WorkoutKind.RUCK) }
     LaunchedEffect(focusRequest, data.activeRuck?.id) { data.activeRuck?.let { kind = it.kind } }
     val isRun = kind == WorkoutKind.FOUR_MILE_RUN
     val noun = if (isRun) "run" else "ruck"
     val active = data.activeRuck?.takeIf { it.kind == kind }
     LaunchedEffect(active?.id) { if (active == null) confirmation = null }
     val history = data.rucks.filter { it.session.kind == kind }
-    var runTarget by rememberSaveable { mutableStateOf(formatTime(data.training.goals.runSeconds)) }
+    var runTarget by rememberSaveable { mutableStateOf(formatTime(initialSeconds ?: data.training.goals.runSeconds)) }
     var entryId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingRecord by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(focusRequest) { if (focusRequest > 0 && data.activeRuck != null) { entryId = null; pendingRecord = null } }

@@ -32,6 +32,8 @@ internal object AppIcons {
     @DrawableRes val LocalFlorist = R.drawable.symbol_local_florist
     @DrawableRes val Lock = R.drawable.symbol_lock
     @DrawableRes val Menu = R.drawable.symbol_menu
+    @DrawableRes val MenuBook = R.drawable.symbol_menu_book
+    @DrawableRes val MenuBookFilled = R.drawable.symbol_menu_book_filled
     @DrawableRes val MilitaryTech = R.drawable.symbol_military_tech
     @DrawableRes val Nightlight = R.drawable.symbol_nightlight
     @DrawableRes val Palette = R.drawable.symbol_palette

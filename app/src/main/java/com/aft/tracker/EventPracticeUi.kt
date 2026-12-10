@@ -47,11 +47,11 @@ private fun EventMenu(event: Event?, change: (Event?) -> Unit, allowAll: Boolean
 }
 
 @Composable
-internal fun EventPracticeForm(profile: Profile, existing: EventPractice?, table: ScoreTable, busy: Boolean, save: (EventPractice) -> Unit) {
+internal fun EventPracticeForm(profile: Profile, existing: EventPractice?, table: ScoreTable, busy: Boolean, save: (EventPractice) -> Unit, initialEvent: Event = Event.MDL) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: LocalDate.now().toString()) }
     var age by rememberSaveable { mutableStateOf((existing?.age ?: profile.age).toString()) }
     var standard by rememberSaveable { mutableStateOf(existing?.standard ?: profile.standard) }
-    var event by rememberSaveable { mutableStateOf(existing?.event ?: Event.MDL) }
+    var event by rememberSaveable { mutableStateOf(existing?.event ?: initialEvent) }
     var value by rememberSaveable { mutableStateOf(existing?.let { if (it.event.timed) formatTime(it.result) else it.result.toString() }.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf(existing?.notes.orEmpty()) }
     var submitted by rememberSaveable { mutableStateOf(false) }

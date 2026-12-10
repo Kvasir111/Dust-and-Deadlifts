@@ -33,11 +33,11 @@ internal fun ImportPreviewDialog(current: AppData, preview: ImportPreview, busy:
             }
             if (mode == ImportMode.MERGE) {
                 Text("${merged.added} new · ${merged.duplicates} duplicates skipped · ${merged.conflicts} conflicts skipped")
-                Text("Keeps your profile, settings and local edits. Adds saved history only.", style = MaterialTheme.typography.bodyMedium)
+                Text("Keeps your profile, settings, Field Manual notes, checklists, bookmarks and local edits. Adds saved history only.", style = MaterialTheme.typography.bodyMedium)
                 Details("How duplicates are handled") { Text("Matches record IDs. Distinct entries are kept even with matching values. Conflicting edits are skipped; the existing local record wins.", style = MaterialTheme.typography.bodyMedium) }
                 if (backup.activeRuck != null) Text("The backup's active workout will not be merged.")
             } else {
-                Text("Replaces ${current.recordCount()} current records, profile and settings with this backup.", color = MaterialTheme.colorScheme.error)
+                Text("Replaces ${current.recordCount()} current records, profile, settings and Field Manual data with this backup.", color = MaterialTheme.colorScheme.error)
                 if (backup.activeRuck != null) Text("The backup's active workout will be recovered as paused or interrupted.")
             }
             Text(if (damagedData) "The unreadable local file will be preserved before replacement." else "Your current data will be saved locally first. Recover it from Settings → Data & backups. This copy does not survive uninstalling.", style = MaterialTheme.typography.bodySmall)

@@ -81,7 +81,7 @@ class PlatformCompatibilityFlowTest {
 
     private fun renderAndCheckIcons() {
         val fields = R.drawable::class.java.fields.filter { it.name.startsWith("symbol_") }
-        assertEquals(35, fields.size)
+        assertEquals(37, fields.size)
         fun render(id: Int, rtl: Boolean = false): Bitmap {
             val drawable = requireNotNull(ContextCompat.getDrawable(rule.activity, id)).mutate()
             DrawableCompat.setLayoutDirection(drawable, if (rtl) 1 else 0)
