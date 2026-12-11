@@ -22,10 +22,10 @@
 
 Use the checked-in Gradle wrapper with **`--no-daemon`**. A daemon started inside Flatpak can have a different `/tmp` namespace from host Android Studio and break IDE builds.
 
-This workstation's Codex shell configuration supplies Node, Java and Android tool paths. Reuse the supplied environment when valid. Android Studio's JDK is at `/run/media/system/Data2/android-studio/jbr`, and the SDK is at `/var/home/kvasir/Android/Sdk` (`/home/kvasir` resolves to `/var/home/kvasir`). JDK 21 also works. Verify paths on other machines. If the environment is missing, use this fallback in the same shell invocation as Gradle:
+This workstation's Codex shell configuration supplies Node, Java and Android tool paths. Reuse the supplied environment when valid. Android Studio's JDK is at `/home/kvasir/Applications/android-studio/jbr`, and the SDK is at `/var/home/kvasir/Android/Sdk` (`/home/kvasir` resolves to `/var/home/kvasir`). JDK 21 also works. Verify paths on other machines. If the environment is missing, use this fallback in the same shell invocation as Gradle:
 
 ```sh
-export JAVA_HOME=/run/media/system/Data2/android-studio/jbr
+export JAVA_HOME=/home/kvasir/Applications/android-studio/jbr
 export ANDROID_HOME=/var/home/kvasir/Android/Sdk
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 ./gradlew --no-daemon -PpreviewBuild=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
