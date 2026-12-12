@@ -21,7 +21,7 @@ import java.time.format.FormatStyle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ColumnScope.WocsStudyContent(saved: Boolean, busy: Boolean, progress: WocsProgress, update: (WocsChange) -> Unit, bookmark: () -> Unit) {
+internal fun ColumnScope.WocsStudyContent(saved: Boolean, busy: Boolean, progress: WocsProgress, update: (WocsChange) -> Unit, personal: PersonalTools, updatePersonal: (PersonalChange) -> Unit, bookmark: () -> Unit) {
     var practice by rememberSaveable { mutableStateOf(false) }
     var review by rememberSaveable { mutableStateOf(false) }
     var sops by rememberSaveable { mutableStateOf(false) }
@@ -42,7 +42,7 @@ internal fun ColumnScope.WocsStudyContent(saved: Boolean, busy: Boolean, progres
         FilterChip(sops, { sops = true }, label = { Text("SOP references") }, modifier = Modifier.testTag("wocs.sops"))
     }
     if (sops) {
-        WocsSopShelf(progress, update)
+        WocsSopShelf(progress, update, personal, updatePersonal)
         return
     }
     TextButton(onClick = bookmark, enabled = !busy, modifier = Modifier.testTag("wocs.bookmark")) {

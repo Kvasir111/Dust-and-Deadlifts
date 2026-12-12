@@ -18,7 +18,8 @@ import org.json.JSONObject
 
 object DataCodec {
     fun encode(data: AppData): String = JSONObject().apply {
-        put("schemaVersion", 8)
+        put("schemaVersion", 9)
+        put("personal", PersonalToolsCodec.encode(data.personal))
         put("manual", ManualCodec.encode(data.manual))
         put("achievements", JSONObject().apply {
             put("celebrations", data.achievementPreferences.celebrations); put("initialized", data.achievementPreferences.initialized)
@@ -51,7 +52,7 @@ object DataCodec {
     fun decode(text: String): AppData {
         val json = JSONObject(text)
         val version = json.getInt("schemaVersion")
-        require(version in 1..8) { "Unsupported backup version" }
+        require(version in 1..9) { "Unsupported backup version" }
         if (version >= 2) require(json.has("rucks") && json.has("activeRuck")) { "Incomplete ruck backup" }
         if (version >= 4) require(json.has("training")) { "Incomplete training backup" }
         if (version >= 5) require(json.has("achievements")) { "Incomplete achievement backup" }
@@ -101,7 +102,9 @@ object DataCodec {
         require((practice.map { it.id } + fitness.map { it.id } + body.map { it.id } + rucks.map { it.session.id } + listOfNotNull(active?.id)).let { it.size == it.toSet().size }) { "Duplicate record IDs" }
         require(version < 7 || json.has("manual")) { "Incomplete field manual backup" }
         val manual = if (json.has("manual")) ManualCodec.decode(json.getJSONObject("manual"), requireWocs = version >= 8) else ManualPreferences()
-        return AppData(profile, fitness, body, rucks, active, training, achievements, practice, manual)
+        require(version < 9 || json.has("personal")) { "Incomplete personal tools backup" }
+        val personal = if (json.has("personal")) PersonalToolsCodec.decode(json.getJSONObject("personal")) else PersonalTools()
+        return AppData(profile, fitness, body, rucks, active, training, achievements, practice, manual, personal)
     }
 
     private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
@@ -179,6 +182,21 @@ class TrackerRepository private constructor(private val application: Application
             }
         }
     }
+    fun personal(change: PersonalChange) {
+        scope.launch {
+            mutex.withLock {
+                if (mutable.value.loading || mutable.value.fatalError != null) return@withLock
+                runCatching {
+                    val previous = mutable.value.data
+                    val personal = change(previous.personal).also { it.validate() }
+                    if (personal == previous.personal) return@withLock
+                    val next = previous.copy(personal = personal)
+                    DataCodec.decode(DataCodec.encode(next)); write(next)
+                    mutable.value = mutable.value.copy(data = next)
+                }.onFailure { report("Could not save personal tools. Your previous data is intact.") }
+            }
+        }
+    }
     fun profile(profile: Profile) = update("Profile saved") { it.copy(profile = profile) }
     fun appearance(mode: AppearanceMode) = update("Appearance saved") { it.copy(profile = it.profile.copy(appearance = mode)) }
     fun delete(id: String) = update("Record deleted", undoable = true) { it.copy(fitness = it.fitness.filterNot { r -> r.id == id }, body = it.body.filterNot { r -> r.id == id }, eventPractice = it.eventPractice.filterNot { r -> r.id == id }) }
@@ -189,7 +207,7 @@ class TrackerRepository private constructor(private val application: Application
         data.withWorkout(record)
     }
     fun training(value: TrainingPreferences) = update("Training settings saved") { data ->
-        data.copy(training = value.copy(lastBackupAt = data.training.lastBackupAt))
+        data.copy(training = value.copy(lastBackupAt = data.training.lastBackupAt, lastBackupFingerprint = data.training.lastBackupFingerprint))
     }
     fun acknowledgeAchievements(ids: Set<String>) = update("") { data ->
         data.copy(achievementPreferences = data.achievementPreferences.copy(seenIds = data.achievementPreferences.seenIds + ids))
@@ -231,13 +249,21 @@ class TrackerRepository private constructor(private val application: Application
                     check(!mutable.value.loading && mutable.value.fatalError == null)
                     val current = mutable.value.data
                     val timestamp = System.currentTimeMillis()
-                    val next = if (csv) current else current.copy(training = current.training.copy(lastBackupAt = timestamp),
+                    val backupHash = if (csv) null else backupFingerprint(current)
+                    val next = if (csv) current else current.copy(training = current.training.copy(lastBackupAt = timestamp, lastBackupFingerprint = backupHash),
                         achievementPreferences = current.achievementPreferences.copy(firstBackupAt = current.achievementPreferences.firstBackupAt ?: timestamp))
-                    val text = if (csv) CsvExport.encode(current, table) else DataCodec.encode(next)
-                    requireNotNull(application.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(text) }
+                    // Finish size checks before opening a destination that may already contain a backup.
+                    if (csv) {
+                        val text = CsvExport.encode(current, table)
+                        requireNotNull(application.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(text) }
+                    } else BackupIo.write(next) { requireNotNull(application.contentResolver.openOutputStream(uri, "wt")) }
                     if (!csv) { write(next); mutable.value = mutable.value.copy(data = next) }
                 }.onSuccess { report(if (csv) "CSV exported" else "Backup exported") }
-                    .onFailure { report(if (csv) "Could not export CSV" else "Could not complete backup. Check the destination and available storage.") }
+                    .onFailure { report(when {
+                        it is BackupTooLarge -> "Backup exceeds 32 MiB. The destination was not changed; your records are intact."
+                        csv -> "Could not export CSV"
+                        else -> "Could not complete backup. Check the destination and available storage."
+                    }) }
             }
         }
     }
@@ -253,20 +279,11 @@ class TrackerRepository private constructor(private val application: Application
         scope.launch {
             mutex.withLock {
                 runCatching {
-                    val text = open().use { stream ->
-                        val output = java.io.ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count = stream.read(buffer)
-                            if (count < 0) break
-                            require(output.size() + count <= 5_000_000) { "Backup too large" }
-                            output.write(buffer, 0, count)
-                        }
-                        output.toString("UTF-8")
-                    }
-                    DataCodec.decode(text)
+                    BackupIo.decode(open())
                 }.onSuccess { mutable.value = mutable.value.copy(busy = false, importPreview = ImportPreview(it)) }
-                    .onFailure { mutable.value = mutable.value.copy(busy = false, message = "Could not read this backup. Choose a valid Dust & Deadlifts JSON file. Your data is unchanged.") }
+                    .onFailure { mutable.value = mutable.value.copy(busy = false, message = if (it is BackupTooLarge)
+                        "Backup exceeds the 32 MiB import limit. Your data is unchanged."
+                        else "Could not read this backup. Choose a valid Dust & Deadlifts JSON file. Your data is unchanged.") }
             }
         }
     }
@@ -310,6 +327,7 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
     fun save(record: BodyRecord) = repository.save(record)
     fun manual(value: ManualPreferences) = repository.manual(value)
     fun wocs(change: WocsChange) = repository.wocs(change)
+    fun personal(change: PersonalChange) = repository.personal(change)
     fun profile(profile: Profile) = repository.profile(profile)
     fun appearance(mode: AppearanceMode) = repository.appearance(mode)
     fun delete(id: String) = repository.delete(id)

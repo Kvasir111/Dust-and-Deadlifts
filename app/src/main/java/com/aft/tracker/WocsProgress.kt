@@ -11,9 +11,7 @@ data class WocsProgress(val recall: Map<Int, RecallProgress> = emptyMap(), val d
     fun validate() {
         require(recall.keys.all { it in WocsStudy.definition.indices })
         recall.values.forEach {
-            require(it.reviews in 1..1_000_000 && it.confidentStreak in 0..it.reviews)
-            require((it.grade == RecallGrade.NAILED) == (it.confidentStreak > 0))
-            require(it.reviewedAt in 1..MAX_TIME && it.dueAt in (it.reviewedAt + 1)..MAX_TIME)
+            it.validateRecall()
         }
         require(documents.keys.all { key -> WocsSop.entries.any { it.name == key } })
         documents.values.forEach { doc ->
@@ -31,13 +29,7 @@ data class WocsProgress(val recall: Map<Int, RecallProgress> = emptyMap(), val d
         require(index in WocsStudy.definition.indices && now in 1..(MAX_TIME - 90 * DAY))
         val previous = recall[index]
         if ((previous?.reviews ?: 0) != expectedReviews || (previous?.dueAt ?: 0L) > now) return this
-        val streak = if (grade == RecallGrade.NAILED) (previous?.confidentStreak ?: 0) + 1 else 0
-        val interval = when (grade) {
-            RecallGrade.MISSED -> 10 * 60_000L
-            RecallGrade.HESITANT -> DAY
-            RecallGrade.NAILED -> listOf(3, 7, 14, 30, 60, 90)[(streak - 1).coerceAtMost(5)] * DAY
-        }
-        return copy(recall = recall + (index to RecallProgress((previous?.reviews ?: 0) + 1, streak, now, now + interval, grade))).also { it.validate() }
+        return copy(recall = recall + (index to nextRecall(previous, grade, now))).also { it.validate() }
     }
 
     fun document(sop: WocsSop, fingerprint: String): SopReading = documents[sop.name]?.takeIf { it.fingerprint == fingerprint } ?: SopReading(fingerprint)

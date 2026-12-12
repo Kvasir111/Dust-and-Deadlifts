@@ -75,7 +75,7 @@ data class BodyRecord(
 }
 
 data class AppData(val profile: Profile = Profile(), val fitness: List<FitnessRecord> = emptyList(), val body: List<BodyRecord> = emptyList(),
-    val rucks: List<RuckRecord> = emptyList(), val activeRuck: RuckSession? = null, val training: TrainingPreferences = TrainingPreferences(), val achievementPreferences: AchievementPreferences = AchievementPreferences(), val eventPractice: List<EventPractice> = emptyList(), val manual: ManualPreferences = ManualPreferences())
+    val rucks: List<RuckRecord> = emptyList(), val activeRuck: RuckSession? = null, val training: TrainingPreferences = TrainingPreferences(), val achievementPreferences: AchievementPreferences = AchievementPreferences(), val eventPractice: List<EventPractice> = emptyList(), val manual: ManualPreferences = ManualPreferences(), val personal: PersonalTools = PersonalTools())
 
 class ScoreTable(reader: Reader) {
     private val thresholds: Map<Event, List<Pair<Int, List<Int?>>>> = reader.buffered().useLines { lines ->
@@ -92,6 +92,14 @@ class ScoreTable(reader: Reader) {
         return thresholds.getValue(event).firstOrNull { (_, values) ->
             values[column]?.let { if (event.lowerIsBetter) result <= it else result >= it } ?: false
         }?.first ?: 0
+    }
+
+    /** Least demanding published result that earns at least the requested score. Sparse rows stay sparse. */
+    fun resultForPoints(event: Event, target: Int, age: Int, standard: Standard): Int? {
+        require(target in 0..100 && age >= 17)
+        val column = ageBand(age) * 2 + if (standard == Standard.GENERAL_FEMALE) 1 else 0
+        val values = thresholds.getValue(event).filter { it.first >= target }.mapNotNull { it.second[column] }
+        return if (event.lowerIsBetter) values.maxOrNull() else values.minOrNull()
     }
 
     fun scores(record: FitnessRecord): List<Int> {

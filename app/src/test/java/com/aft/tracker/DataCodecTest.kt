@@ -34,7 +34,7 @@ class DataCodecTest {
 
     @Test fun `invalid backups fail validation before replacement`() {
         val good = DataCodec.encode(data)
-        listOf("{}", "not json", org.json.JSONObject(good).put("schemaVersion", 9).toString(),
+        listOf("{}", "not json", org.json.JSONObject(good).put("schemaVersion", 10).toString(),
             good.replace("2025-06-02", "2999-06-02"), good.replace("\"heightInches\": 70", "\"heightInches\": 0"),
             good.replace("AFT 2025-06-01", "unknown table"), good.replace("\"body\"", "\"test\""))
             .forEach { text -> assertTrue("Rejected invalid backup", runCatching { DataCodec.decode(text) }.isFailure) }

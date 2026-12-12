@@ -103,6 +103,7 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     val settingsDetail = showSettings && settingsPage != null
     val badges = remember(state.data.fitness, state.data.body, state.data.rucks, state.data.eventPractice, state.data.training.lastBackupAt, state.data.achievementPreferences.firstBackupAt) { AchievementEngine.evaluate(state.data, vm.table) }
     var practiceTab by rememberSaveable { mutableStateOf(false) }
+    var manualGuide by rememberSaveable { mutableStateOf<String?>(null) }
     var manualPracticeEvent by rememberSaveable { mutableStateOf(Event.MDL) }
     var manualWorkoutKind by rememberSaveable { mutableStateOf<WorkoutKind?>(null) }
     var manualWorkoutMeters by rememberSaveable { mutableStateOf<Double?>(null) }
@@ -175,7 +176,7 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
                         Text(state.fatalError!!)
                         PrimaryButton(onClick = { restoreConfirm = true }, enabled = !state.busy) { Text("Restore backup") }
                     }
-                    showSettings -> Settings(state.data.profile, state.busy, vm::profile, vm::appearance, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, { if (state.data.activeRuck != null) vm.report("Finish or discard your active workout before restoring a backup.") else restoreConfirm = true }, state.data.training, vm::training, { csv.launch("dust-and-deadlifts-history-${LocalDate.now()}.csv") }, state.data.achievementPreferences.celebrations, vm::achievementCelebrations, settingsPage, { settingsPage = it }, state.recoveryAvailable, vm::previewRecovery)
+                    showSettings -> Settings(state.data.profile, state.busy, vm::profile, vm::appearance, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, { if (state.data.activeRuck != null) vm.report("Finish or discard your active workout before restoring a backup.") else restoreConfirm = true }, state.data.training, vm::training, { csv.launch("dust-and-deadlifts-history-${LocalDate.now()}.csv") }, state.data.achievementPreferences.celebrations, vm::achievementCelebrations, settingsPage, { settingsPage = it }, state.recoveryAvailable, vm::previewRecovery, state.data.personal, vm::personal, state.data)
                     showAchievements -> AchievementsScreen(badges)
                     else -> key(form, editId) {
                         when (form) {
@@ -183,7 +184,9 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
                             "practice" -> EventPracticeForm(state.data.profile, state.data.eventPractice.find { it.id == editId }, vm.table, state.busy, vm::save, manualPracticeEvent)
                             "body" -> BodyForm(state.data.profile, state.data.body.find { it.id == editId }, state.busy, vm::save)
                             else -> when (tab) {
-                                Tab.OVERVIEW -> Overview(state.data, vm.table, badges, { showAchievements = true }, { tab = Tab.FITNESS; openForm("fitness", null) }, { tab = Tab.BODY; openForm("body", null) }, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, state.busy, vm::training, { showSettings = true; settingsPage = SettingsPage.GOALS }, { tab = Tab.MANUAL })
+                                Tab.OVERVIEW -> Overview(state.data, vm.table, badges, { showAchievements = true }, { tab = Tab.FITNESS; openForm("fitness", null) }, { tab = Tab.BODY; openForm("body", null) }, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, state.busy, vm::training, { showSettings = true; settingsPage = SettingsPage.GOALS }, { tab = Tab.MANUAL }, vm::personal,
+                                    { event -> manualPracticeEvent = event; tab = Tab.FITNESS; practiceTab = true; openForm("practice", null) },
+                                    { id -> manualGuide = id; tab = Tab.MANUAL })
                                 Tab.FITNESS -> FitnessHistory(state.data.fitness, vm.table, { openForm("fitness", null) }, { openForm("fitness", it) }, { deleteId = it }, state.busy, state.data.eventPractice, practiceTab, { practiceTab = it }, { openForm("practice", null) }, { openForm("practice", it) })
                                 Tab.BODY -> BodyHistory(state.data.body, state.data.profile.metric, { openForm("body", null) }, { openForm("body", it) }, { deleteId = it }, state.busy)
                                 Tab.RUCK -> TrainingScreen(state.data, state.busy, vm::deleteRuck, vm::saveWorkout, vm::report, notificationRequest, manualWorkoutKind, manualWorkoutMeters, manualWorkoutSeconds)
@@ -193,7 +196,7 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
                                         { kind, plan ->
                                             manualWorkoutKind = kind; manualWorkoutMeters = plan?.meters; manualWorkoutSeconds = plan?.seconds?.roundToInt()
                                             tab = Tab.RUCK
-                                        }, vm::wocs)
+                                        }, vm::wocs, vm::personal, manualGuide, { manualGuide = null })
                                 }
                             }
                         }
@@ -277,17 +280,13 @@ internal fun Metric(value: String, caption: String) {
 }
 
 @Composable
-private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgress>, achievements: () -> Unit, newFitness: () -> Unit, newBody: () -> Unit, export: () -> Unit, busy: Boolean, saveTraining: (TrainingPreferences) -> Unit, requirements: () -> Unit, trainingLibrary: () -> Unit) = Page {
-    MonkeBanner(MonkeSection.OVERVIEW)
+private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgress>, achievements: () -> Unit, newFitness: () -> Unit, newBody: () -> Unit, export: () -> Unit, busy: Boolean, saveTraining: (TrainingPreferences) -> Unit, requirements: () -> Unit, trainingLibrary: () -> Unit, updatePersonal: (PersonalChange) -> Unit, practice: (Event) -> Unit, guide: (String) -> Unit) = Page {
+    MonkeBanner(MonkeSection.OVERVIEW, compact = true)
     HolidayGreeting()
     UpdateBanner()
+    TargetCountdown(data.personal, busy, updatePersonal)
     ReadinessPanel(data, table, busy, saveTraining, requirements)
-    TextButton(onClick = achievements, modifier = Modifier.fillMaxWidth()) {
-        AppIcon(AppIcons.EmojiEvents, null); Spacer(Modifier.width(8.dp)); Text("Achievements · ${badges.count { it.earned }} / ${badges.size}")
-    }
-    TrainingLibraryEntry(trainingLibrary)
-    TrendsPanel(data, table)
-    BackupReminder(data, export)
+    AftFocusPanel(data, table, updatePersonal, practice, guide)
     val fitness = data.fitness.sortedByDescending { it.date }
     val body = data.body.sortedByDescending { it.date }
     Panel("LATEST ARMY FITNESS TEST", featured = true) {
@@ -310,6 +309,12 @@ private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgres
         } ?: Text("Log height and waist to start your trend.")
         SecondaryButton(onClick = newBody, modifier = Modifier.fillMaxWidth()) { AppIcon(AppIcons.Add, null); Spacer(Modifier.width(8.dp)); Text("Log measurements") }
     }
+    TextButton(onClick = achievements, modifier = Modifier.fillMaxWidth()) {
+        AppIcon(AppIcons.EmojiEvents, null); Spacer(Modifier.width(8.dp)); Text("Achievements · ${badges.count { it.earned }} / ${badges.size}")
+    }
+    TrainingLibraryEntry(trainingLibrary)
+    TrendsPanel(data, table)
+    BackupHealthPanel(data, export, compact = true)
 }
 
 @Composable

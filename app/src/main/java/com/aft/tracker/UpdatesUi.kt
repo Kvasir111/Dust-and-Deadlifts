@@ -53,7 +53,7 @@ internal fun UpdateSettings() {
     Panel("APP UPDATES") {
         Text("Installed: ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
         Text("Updates come from Kvasir111/Dust-and-Deadlifts on GitHub. Checks send no fitness records or measurements.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LabeledSwitch("Automatic update checks", "Check when the app opens, at most once a day. Manual checks are always available.", state.automatic, updates::automatic)
+        LabeledSwitch("Automatic update checks", "Daily after successful checks. Failed checks retry sooner; manual checks remain available.", state.automatic, updates::automatic)
         LabeledSwitch("Background update alerts", "Optional daily checks and a notification for each new stable APK. Android may delay background work.", state.alerts, { enabled ->
             if (!enabled) updates.alerts(false)
             else if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)

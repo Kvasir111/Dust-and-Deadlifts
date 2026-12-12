@@ -11,6 +11,7 @@
 ## Project map
 
 - `app/src/main/java/com/aft/tracker/`: app code; `MainActivity.kt` owns the app shell/navigation and shared form components.
+- `PersonalTools.kt`, `ProgressInsights*.kt`, `StudyCardsUi.kt` and `BackupHealth*.kt`: optional targets, planning insights, custom study and export freshness.
 - `Storage.kt`: `DataCodec`, shared `TrackerRepository` and `TrackerViewModel`; `RecordManagement.kt`: import merging and deletion Undo.
 - `Scoring.kt` and `app/src/main/assets/aft_scores.csv`: AFT scoring and record types; `Ruck.kt`, `RuckCodec.kt`, `RuckService.kt` and tracking UI: workout models, GPS and foreground service.
 - `Readiness.kt`, `Achievements.kt`, `Trends.kt` and their UI files: derived results. Individual event practice is separate from complete AFTs and readiness evidence.
@@ -48,7 +49,7 @@ Read the build files for current versions rather than assuming versions from cha
 - Agent testing uses `-PpreviewBuild=true` (`com.aft.tracker.preview`), not the production package (`com.aft.tracker`). Verify the APK's application ID before installing.
 - Preview data may still belong to the user. Do not uninstall, reset or overwrite an existing profile to run tests. Use a disposable profile, or back up and restore its records, recovery files, preferences and relevant databases. Do not interrupt an active workout. Restore any changed device permissions, location, clock, font scale or display settings.
 - Record-management tests deliberately import, replace and delete records. Never run them against real records without isolation and restoration. Temporary helpers under `/tmp` are not durable project infrastructure.
-- Preserve stable record IDs, historical scoring context, validated imports and atomic writes. Current backup schema is 8 with support for schemas 1–7; changes must retain existing data and migration coverage. Corrected/deleted records can legitimately change derived achievements.
+- Preserve stable record IDs, historical scoring context, validated imports and atomic writes. Current backup schema is 9 with support for schemas 1–8; changes must retain existing data and migration coverage. Corrected/deleted records can legitimately change derived achievements.
 - Keep practice-event scores separate from full AFT totals and readiness results. Verify current official Army/course requirements before changing scoring or eligibility; preserve users' configurable goals.
 
 ## Releases and credentials

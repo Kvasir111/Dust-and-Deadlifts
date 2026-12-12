@@ -27,7 +27,8 @@ import kotlinx.coroutines.sync.withLock
 internal data class UpdateState(val automatic: Boolean = true, val alerts: Boolean = false, val checking: Boolean = false,
     val available: ReleaseInfo? = null, val dismissed: String? = null, val lastChecked: Long = 0, val message: String = "Check GitHub for the latest published APK.")
 
-internal class Updates private constructor(private val context: Application) {
+internal class Updates internal constructor(private val context: Application,
+    private val fetchRelease: (() -> String?)? = null, private val clock: () -> Long = System::currentTimeMillis) {
     private val preferences = context.getSharedPreferences("app_updates", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -65,8 +66,9 @@ internal class Updates private constructor(private val context: Application) {
         if (mutable.value.automatic && mutable.value.alerts) {
             val request = PeriodicWorkRequestBuilder<UpdateWorker>(24, TimeUnit.HOURS, 6, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
                 .build()
-            work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+            work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
         } else {
             work.cancelUniqueWork(WORK)
             NotificationManagerCompat.from(context).cancel(NOTIFICATION)
@@ -76,16 +78,25 @@ internal class Updates private constructor(private val context: Application) {
     suspend fun check(force: Boolean = false, background: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock {
             if (background && (!mutable.value.automatic || !mutable.value.alerts)) return@withLock true
-            val now = System.currentTimeMillis()
-            if (!force && !updateCheckDue(preferences.getLong("attempt", 0), now)) return@withLock true
+            val now = clock()
+            val attempt = preferences.getLong("attempt", 0)
+            val checked = preferences.getLong("checked", 0)
+            // Older installs have attempt/checked but no failure count. Recover their failed checks too.
+            val failures = preferences.getInt("failures", if (attempt > checked) 1 else 0)
+            val notBefore = preferences.getLong("retryNotBefore", 0)
+            if (now >= attempt && now < notBefore) {
+                mutable.value = mutable.value.copy(message = "GitHub asked us to wait before checking again. Your last update information is still available.")
+                return@withLock !background
+            }
+            if (!force && !updateCheckDue(attempt, now, checked, failures, notBefore)) return@withLock !background || (failures == 0 && attempt <= checked)
             preferences.edit { putLong("attempt", now) }
             mutable.value = mutable.value.copy(checking = true, message = "Checking GitHub…")
             try {
-                val response = fetch()
+                val response = if (fetchRelease != null) fetchRelease.invoke() else fetch()
                 currentCoroutineContext().ensureActive()
                 val release = response?.let(ReleaseInfo::parse)
                 val available = release?.takeIf { it.version > installed }
-                preferences.edit { putLong("checked", now); putString("release", response) }
+                preferences.edit { putLong("checked", now); putString("release", response); putInt("failures", 0); remove("retryNotBefore") }
                 mutable.value = mutable.value.copy(checking = false, lastChecked = now, available = available,
                     message = when {
                         response == null -> "No published release yet. The first release will appear here."
@@ -102,6 +113,10 @@ internal class Updates private constructor(private val context: Application) {
                 mutable.value = mutable.value.copy(checking = false)
                 throw cancelled
             } catch (error: Exception) {
+                preferences.edit {
+                    putInt("failures", failures.coerceIn(0, 31) + 1)
+                    if (error is GitHubRateLimit) putLong("retryNotBefore", error.until) else remove("retryNotBefore")
+                }
                 mutable.value = mutable.value.copy(checking = false, message = if (error is GitHubRateLimit) "GitHub's request limit was reached. Try again later." else "Could not check GitHub. Check your connection and try again. Your records are unaffected.")
                 false
             }
@@ -117,7 +132,8 @@ internal class Updates private constructor(private val context: Application) {
             connection.setRequestProperty("User-Agent", "Dust-and-Deadlifts/${BuildConfig.VERSION_NAME}")
             when (connection.responseCode) {
                 404 -> return null
-                403, 429 -> throw GitHubRateLimit()
+                403, 429 -> throw GitHubRateLimit(githubRetryNotBefore(clock(),
+                    connection.getHeaderField("Retry-After"), connection.getHeaderField("X-RateLimit-Reset")))
                 200 -> Unit
                 else -> error("GitHub request failed")
             }
@@ -150,7 +166,7 @@ internal class Updates private constructor(private val context: Application) {
             true
         }.getOrDefault(false)
     }
-    private class GitHubRateLimit : Exception()
+    private class GitHubRateLimit(val until: Long) : Exception()
     companion object {
         private const val WORK = "github-release-check"
         private const val CHANNEL = "app_updates"
@@ -161,6 +177,6 @@ internal class Updates private constructor(private val context: Application) {
 }
 
 class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = if (Updates.get(applicationContext).check(force = true, background = true)) Result.success()
-        else if (runAttemptCount < 2) Result.retry() else Result.failure()
+    override suspend fun doWork(): Result = if (Updates.get(applicationContext).check(background = true)) Result.success()
+        else if (runAttemptCount < 5) Result.retry() else Result.failure()
 }

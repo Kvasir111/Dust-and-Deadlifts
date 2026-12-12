@@ -56,12 +56,12 @@ class WocsProgressTest {
         assertTrue(replaced.document(WocsSop.WOC, other).bookmarks.isEmpty())
     }
 
-    @Test fun `schema eight backs up study state with records and preserves local state on merge`() {
+    @Test fun `current schema backs up study state with records and preserves local state on merge`() {
         val progress = WocsProgress().rate(2, RecallGrade.MISSED, now, 0)
             .page(WocsSop.BARRACKS, hash, 6).bookmark(WocsSop.BARRACKS, hash, 4, "Inspection")
         val original = AppData(manual = ManualPreferences(notes = "Keep my notes", wocs = progress),
             body = listOf(BodyRecord(id = "body", date = "2026-01-01", heightInches = 70.0, waistInches = 34.0)))
-        assertEquals(8, JSONObject(DataCodec.encode(original)).getInt("schemaVersion"))
+        assertEquals(9, JSONObject(DataCodec.encode(original)).getInt("schemaVersion"))
         assertEquals(original, DataCodec.decode(DataCodec.encode(original)))
         assertEquals(progress, mergeRecords(original, AppData()).data.manual.wocs)
         val old = JSONObject(DataCodec.encode(original)).put("schemaVersion", 7)

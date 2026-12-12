@@ -75,7 +75,7 @@ fun calculatePace(distance: Double, unit: DistanceUnit, seconds: Double, fromPac
 }
 
 internal data class ManualGuide(val id: String, val title: String, val category: String, val summary: String,
-    val sections: List<Pair<String, String>>, val source: String, val url: String?, val official: Boolean = false, val action: String? = null)
+    val sections: List<Pair<String, String>>, val source: String, val url: String?, val official: Boolean = false, val action: String? = null, val reviewed: String = FieldManual.REVIEWED)
 
 internal object FieldManual {
     const val REVIEWED = "2026-12-10"
@@ -93,6 +93,7 @@ internal object FieldManual {
             listOf("Drill order" to ordered(preparation), "Execution" to "Use chapter 3 for starting positions, cadence, counts and modified movements. Follow the repetitions directed for your training phase and session."), "ATP 7-22.02 · chapter 3", DRILLS, true),
         ManualGuide("recovery", "Army Recovery Drill", "Drills", "Cooldown reference · ATP 7-22.02, chapter 16.",
             listOf("Drill order" to ordered(recovery), "Execution" to "Use chapter 16 for each position, change of side and hold. Modified drills are covered separately. This sequence is a reference, not an automatic workout prescription."), "ATP 7-22.02 · chapter 16", DRILLS, true),
+    ) + PrtDrillReferences.guides + listOf(
         ManualGuide("mdl", "Deadlift playbook", "AFT", "Three-repetition maximum deadlift.", listOf("Equipment" to "Hex bar and weight plates.", "Execution & faults" to "Use the hex bar and prescribed setup. Complete three controlled repetitions; review the Army demonstration for valid lifts and faults."), "Army AFT · MDL demonstration", AFT, true, "practice"),
         ManualGuide("hrp", "Push-up playbook", "AFT", "Hand-release push-up with arm extension.", listOf("Equipment" to "A level exercise surface.", "Execution & faults" to "Review body alignment, ground contact and arm extension in the official demonstration. Incomplete movement can cost a repetition."), "Army AFT · HRP demonstration", AFT, true, "practice"),
         ManualGuide("sdc", "Sprint-drag-carry playbook", "AFT", "Review every leg before test day.", listOf("Equipment" to "Two 40 lb kettlebells, a 90 lb sled and a marked lane.", "Execution & faults" to "Learn the sprint, drag, lateral, carry and final sprint sequence. Review turnaround, lane and equipment rules in the Army demonstration."), "Army AFT · SDC demonstration", AFT, true, "practice"),

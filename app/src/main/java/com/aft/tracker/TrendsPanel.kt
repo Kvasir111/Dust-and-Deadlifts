@@ -72,6 +72,7 @@ internal fun TrendsPanel(data: AppData, table: ScoreTable) {
                 val difference = points.last().value - points.first().value
                 Text("First → latest: ${if (difference > 0) "+" else if (difference < 0) "−" else ""}${metric.format(kotlin.math.abs(difference))} ${metric.unit}", style = MaterialTheme.typography.bodyMedium)
             }
+            MilestoneSummary(points, category, metric)
             TextButton(onClick = { showValues = !showValues }) { Text(if (showValues) "Hide recorded values" else "Show all recorded values") }
             if (showValues) points.forEach { value ->
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

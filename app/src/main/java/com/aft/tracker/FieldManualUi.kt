@@ -20,16 +20,22 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToLong
 
-private enum class ManualSection(val label: String) { GUIDES("Guides"), WOCS("WOCS"), PROGRAMS("Programs"), TOOLS("Pace tools"), CHECKLISTS("Checklists"), NOTES("Notes") }
+private enum class ManualSection(val label: String) { GUIDES("Guides"), WOCS("WOCS"), PROGRAMS("Programs"), TOOLS("Pace tools"), CHECKLISTS("Checklists"), NOTES("Notes"), STUDY("Study cards") }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPreferences) -> Unit,
-    practice: (Event) -> Unit, track: (WorkoutKind, PaceResult?) -> Unit, updateWocs: (WocsChange) -> Unit) {
+    practice: (Event) -> Unit, track: (WorkoutKind, PaceResult?) -> Unit, updateWocs: (WocsChange) -> Unit, updatePersonal: (PersonalChange) -> Unit, initialGuide: String? = null, guideHandled: () -> Unit = {}) {
     var section by rememberSaveable { mutableStateOf(ManualSection.GUIDES) }
     var query by rememberSaveable { mutableStateOf("") }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
     var guideId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(initialGuide) { if (initialGuide != null) { guideId = initialGuide; guideHandled() } }
+    var sourceSop by rememberSaveable { mutableStateOf<WocsSop?>(null) }
+    var sourceFingerprint by rememberSaveable { mutableStateOf("") }
+    var sourcePage by rememberSaveable { mutableIntStateOf(0) }
+    val openSource: (PdfStudyLink) -> Unit = { sourceSop = it.sop; sourceFingerprint = it.fingerprint; sourcePage = it.page }
+    sourceSop?.let { sop -> LinkedSopReader(PdfStudyLink(sop, sourceFingerprint, sourcePage), preferences = data.manual.wocs, personal = data.personal, update = updateWocs, updatePersonal = updatePersonal) { sourceSop = null } }
     val sectionState = rememberSaveableStateHolder()
     val preferences = data.manual
     val bookmark: (String) -> Unit = { id -> save(preferences.copy(bookmarks = if (id in preferences.bookmarks) preferences.bookmarks - id else preferences.bookmarks + id)) }
@@ -39,7 +45,7 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
         if (guide != null) {
             TextButton(onClick = { guideId = null }) { AppIcon(AppIcons.ArrowBack, null); Text("Back to guides") }
             if (guide.action == "study") {
-                WocsStudyContent("guide.${guide.id}" in preferences.bookmarks, busy, preferences.wocs, updateWocs) { bookmark("guide.${guide.id}") }
+                WocsStudyContent("guide.${guide.id}" in preferences.bookmarks, busy, preferences.wocs, updateWocs, data.personal, updatePersonal) { bookmark("guide.${guide.id}") }
             } else {
             Text(guide.title, style = MaterialTheme.typography.headlineMedium)
             Text(if (guide.official) "Official reference summary" else "Training reference", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -48,7 +54,7 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
                 Text(if ("guide.${guide.id}" in preferences.bookmarks) "Remove bookmark" else "Bookmark guide")
             }
             guide.sections.forEach { (title, text) -> Panel(title) { Text(text) } }
-            Text("${guide.source} · reviewed ${FieldManual.REVIEWED}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${guide.source} · reviewed ${guide.reviewed}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             guide.url?.let { ManualSource(it) }
             if (guide.action == "practice") SecondaryButton(onClick = {
                 practice(when (guide.id) { "hrp" -> Event.HRP; "sdc" -> Event.SDC; "plank" -> Event.PLK; "2mr" -> Event.RUN; else -> Event.MDL })
@@ -86,7 +92,8 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
                 ManualSection.TOOLS -> ManualPaceTools(data, track)
                 ManualSection.CHECKLISTS -> ManualChecklists(preferences, busy, save)
                 ManualSection.NOTES -> ManualNotes(preferences, busy, save)
-                ManualSection.WOCS -> WocsStudyContent("guide.${WocsStudy.GUIDE_ID}" in preferences.bookmarks, busy, preferences.wocs, updateWocs) { bookmark("guide.${WocsStudy.GUIDE_ID}") }
+                ManualSection.STUDY -> StudyCardsContent(data.personal, busy, updatePersonal, openSource)
+                ManualSection.WOCS -> WocsStudyContent("guide.${WocsStudy.GUIDE_ID}" in preferences.bookmarks, busy, preferences.wocs, updateWocs, data.personal, updatePersonal) { bookmark("guide.${WocsStudy.GUIDE_ID}") }
             } }
         }
     }

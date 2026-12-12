@@ -20,12 +20,12 @@ enum class WocsSop(val title: String, val description: String) {
 internal object WocsSopFiles {
     private const val MAX_BYTES = 30L * 1024 * 1024
 
-    private fun renderer(file: File): PdfRenderer {
+    fun openRenderer(file: File): PdfRenderer {
         val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         return try { PdfRenderer(descriptor) } catch (e: Exception) { descriptor.close(); throw e }
     }
 
-    @Synchronized fun pages(file: File): Int = renderer(file).use { it.pageCount }
+    @Synchronized fun pages(file: File): Int = openRenderer(file).use { it.pageCount }
     fun fingerprint(file: File): String = file.inputStream().use { input ->
         val digest = java.security.MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(8192)
@@ -58,7 +58,7 @@ internal object WocsSopFiles {
         } finally { temp.delete() }
     }
 
-    @Synchronized fun render(file: File, index: Int): Bitmap = renderer(file).use { pdf ->
+    @Synchronized fun render(file: File, index: Int): Bitmap = openRenderer(file).use { pdf ->
         pdf.openPage(index).use { page ->
             // Bound each bitmap to ~13 MB, including unusually tall imported pages.
             val scale = minOf(1800f / page.width, 1800f / page.height)

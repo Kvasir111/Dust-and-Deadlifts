@@ -27,7 +27,7 @@ internal enum class SettingsPage(val title: String, val summary: String, val ico
 }
 
 @Composable
-internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, appearance: (AppearanceMode) -> Unit, export: () -> Unit, restore: () -> Unit, training: TrainingPreferences, saveTraining: (TrainingPreferences) -> Unit, csv: () -> Unit, celebrations: Boolean, saveCelebrations: (Boolean) -> Unit, destination: SettingsPage?, navigate: (SettingsPage?) -> Unit, recoveryAvailable: Boolean = false, recover: () -> Unit = {}) {
+internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, appearance: (AppearanceMode) -> Unit, export: () -> Unit, restore: () -> Unit, training: TrainingPreferences, saveTraining: (TrainingPreferences) -> Unit, csv: () -> Unit, celebrations: Boolean, saveCelebrations: (Boolean) -> Unit, destination: SettingsPage?, navigate: (SettingsPage?) -> Unit, recoveryAvailable: Boolean = false, recover: () -> Unit = {}, personal: PersonalTools = PersonalTools(), updatePersonal: (PersonalChange) -> Unit = {}, backupData: AppData? = null) {
     var age by rememberSaveable(profile.age) { mutableStateOf(profile.age.toString()) }
     var standard by rememberSaveable(profile.standard) { mutableStateOf(profile.standard) }
     var metric by rememberSaveable(profile.metric) { mutableStateOf(profile.metric) }
@@ -78,12 +78,13 @@ internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, 
                     }
                     Text("Changes save immediately.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                SettingsPage.GOALS -> TrainingSettings(training, profile.metric, busy, saveTraining)
+                SettingsPage.GOALS -> { TargetDatesSettings(personal, busy, updatePersonal); TrainingSettings(training, profile.metric, busy, saveTraining) }
                 SettingsPage.TRACKING -> TrackingSettings(training, busy, saveTraining)
                 SettingsPage.DATA -> {
+                    backupData?.let { BackupHealthPanel(it, export) }
                     Panel("YOUR RECORDS") {
                         Text("Export JSON to keep a restorable backup. CSV is for spreadsheets.")
-                        SecondaryButton(onClick = export, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export JSON backup") }
+                        if (backupData == null) SecondaryButton(onClick = export, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export JSON backup") }
                         SecondaryButton(onClick = csv, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export CSV history") }
                         SecondaryButton(onClick = restore, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Restore JSON backup") }
                         Text("Restoring replaces current records after confirmation. Uninstalling deletes local records. Exported files contain personal measurements in plain text.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

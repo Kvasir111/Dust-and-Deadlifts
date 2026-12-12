@@ -21,6 +21,7 @@ internal fun ImportPreviewDialog(current: AppData, preview: ImportPreview, busy:
     AlertDialog(onDismissRequest = { if (!busy) cancel() }, title = { Text("Preview backup") }, text = {
         Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${backup.recordCount()} saved records")
+            Text("${backup.personal.targets.size} targets · ${backup.personal.decks.size} study decks · ${backup.personal.cards.size} cards · ${backup.personal.pdfNotes.size} page notes", style = MaterialTheme.typography.bodyMedium)
             Text("${backup.fitness.size} AFTs · ${backup.eventPractice.size} event practices · ${backup.body.size} body entries · ${backup.rucks.size} workouts", style = MaterialTheme.typography.bodyMedium)
             Column(Modifier.selectableGroup()) {
                 ImportMode.entries.forEach { choice ->
@@ -33,11 +34,11 @@ internal fun ImportPreviewDialog(current: AppData, preview: ImportPreview, busy:
             }
             if (mode == ImportMode.MERGE) {
                 Text("${merged.added} new · ${merged.duplicates} duplicates skipped · ${merged.conflicts} conflicts skipped")
-                Text("Keeps your profile, settings, Field Manual notes, checklists, bookmarks and local edits. Adds saved history only.", style = MaterialTheme.typography.bodyMedium)
+                Text("Keeps your profile, settings, Field Manual notes, checklists, bookmarks, targets, study decks/cards, page notes and local edits. Adds saved fitness/workout history only.", style = MaterialTheme.typography.bodyMedium)
                 Details("How duplicates are handled") { Text("Matches record IDs. Distinct entries are kept even with matching values. Conflicting edits are skipped; the existing local record wins.", style = MaterialTheme.typography.bodyMedium) }
                 if (backup.activeRuck != null) Text("The backup's active workout will not be merged.")
             } else {
-                Text("Replaces ${current.recordCount()} current records, profile, settings and Field Manual data with this backup.", color = MaterialTheme.colorScheme.error)
+                Text("Replaces ${current.recordCount()} current records, profile, settings, targets and all Field Manual/study data with this backup.", color = MaterialTheme.colorScheme.error)
                 if (backup.activeRuck != null) Text("The backup's active workout will be recovered as paused or interrupted.")
             }
             Text(if (damagedData) "The unreadable local file will be preserved before replacement." else "Your current data will be saved locally first. Recover it from Settings → Data & backups. This copy does not survive uninstalling.", style = MaterialTheme.typography.bodySmall)

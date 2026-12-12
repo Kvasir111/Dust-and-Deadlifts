@@ -41,4 +41,22 @@ data class ReleaseInfo(val version: AppVersion, val tag: String, val page: Strin
 }
 
 internal const val UPDATE_INTERVAL_MILLIS = 24 * 60 * 60 * 1000L
-internal fun updateCheckDue(lastAttempt: Long, now: Long): Boolean = lastAttempt <= 0 || now < lastAttempt || now - lastAttempt >= UPDATE_INTERVAL_MILLIS
+internal const val UPDATE_RETRY_BASE_MILLIS = 15 * 60 * 1000L
+internal fun updateRetryDelay(failures: Int): Long =
+    (UPDATE_RETRY_BASE_MILLIS * (1L shl (failures.coerceIn(1, 6) - 1))).coerceAtMost(6 * 60 * 60 * 1000L)
+
+internal fun updateCheckDue(lastAttempt: Long, now: Long, lastSuccess: Long = lastAttempt,
+    failures: Int = 0, notBefore: Long = 0): Boolean {
+    if (lastAttempt <= 0 || now < lastAttempt) return true
+    if (now < notBefore) return false
+    val delay = if (failures > 0 || lastAttempt > lastSuccess) updateRetryDelay(failures) else UPDATE_INTERVAL_MILLIS
+    return now - lastAttempt >= delay
+}
+
+internal fun githubRetryNotBefore(now: Long, retryAfter: String?, reset: String?): Long {
+    val seconds = retryAfter?.trim()?.toLongOrNull()?.coerceIn(0, 86400)
+    val date = retryAfter?.let { runCatching { java.time.ZonedDateTime.parse(it, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull() }
+    val resetMillis = reset?.toLongOrNull()?.takeIf { it in 0..(Long.MAX_VALUE / 1000) }?.times(1000)
+    val deadline = seconds?.let { now + it * 1000 } ?: date ?: resetMillis ?: (now + 60 * 60 * 1000L)
+    return deadline.coerceIn(now + 60_000, now + UPDATE_INTERVAL_MILLIS)
+}
