@@ -193,7 +193,7 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
                                         { kind, plan ->
                                             manualWorkoutKind = kind; manualWorkoutMeters = plan?.meters; manualWorkoutSeconds = plan?.seconds?.roundToInt()
                                             tab = Tab.RUCK
-                                        })
+                                        }, vm::wocs)
                                 }
                             }
                         }

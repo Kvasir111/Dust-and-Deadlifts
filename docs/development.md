@@ -65,7 +65,7 @@ Emulator verification uses simulated coordinates. Outdoor GPS accuracy, device p
 
 Records are stored as schema-versioned JSON using `AtomicFile`. Reads and writes run on an IO dispatcher through a shared repository with a serialized writer. Invalid backups are rejected before replacing data; a read failure preserves the file and opens recovery rather than silently resetting records.
 
-Backup schema 7 imports schemas 1–6. Restoring replaces the profile and records after confirmation and is blocked during an active workout. Update preferences and cached releases are device-local and excluded from fitness backups.
+Backup schema 8 imports schemas 1–7. Study ratings, SOP page bookmarks and last-page positions are backed up; personal PDFs are not. Restoring replaces the profile and records after confirmation and is blocked during an active workout. Update preferences and cached releases are device-local and excluded from fitness backups.
 
 Overview charts use real dates, support practice/record filters, and offer selectable points with text alternatives. Editing an entry keeps its ID instead of adding a second result. Incomplete or interrupted runs are excluded from completed-run trends.
 
@@ -73,7 +73,7 @@ Achievements are derived from saved records. Editing or deleting records can rev
 
 ## Interface and verification
 
-The expanded Manual's guide sources, tools and schema 7 persistence are documented in [field-manual.md](field-manual.md).
+The expanded Manual's guide sources, tools and schema 8 persistence are documented in [field-manual.md](field-manual.md).
 
 The app uses a white and phosphor-green palette, system/light/dark modes, scalable text and native Material controls. Trail Veteran artwork and section mascots are decorative; navigation and actions retain descriptive text. Preview screenshots and artwork live in [`design/`](../design/).
 
@@ -198,3 +198,9 @@ References: [AGP/Studio compatibility](https://developer.android.com/build/relea
 Modernization validation: debug builds ran with Android Studio’s bundled JDK 25; release builds ran with JDK 21. Both builds and lint passed, with **no lint findings** and 75 JVM tests passing in each variant. The resolved runtime contains Kotlin 2.5.0, Activity 1.13.0, Lifecycle 2.11.1 and WorkManager 2.12.0, with no `material-icons-*` artifacts. APK inspection confirms min SDK 26, target SDK 37 and the bundled icon license.
 
 Five Android 17 emulator flows passed independently with fresh temporary profiles: AFT/body CRUD; practice/import/Undo/recovery; training-library filtering, browser handoff and large text; all holiday palettes; and platform compatibility. The platform flow checks Android system Back, WorkManager initialization, foreground tracking, notification presence and its Pause PendingIntent, resume, ruck save, early four-mile save, and removal of the tracking notification. All 35 bundled symbols render nonempty, and the Back arrow mirrors in RTL. All Compose tests use the current v2 rules with explicit clock advancement for transient snackbars where needed. Light/dark and 200% text screenshots are under `design/preview/modern-*`. Records, recovery files, preferences, the WorkManager database, permissions, device location and font scale were restored. This verifies emulator control flows; outdoor accuracy and battery behavior remain physical-device checks, and API 26 was not emulated in this pass.
+
+### WOCS study progress (0.7.0)
+
+Schema 8 stores six independent recall schedules plus SHA-256-bound SOP page labels/last positions inside Manual data. WOCS updates are serialized transforms; ordinary Manual saves preserve concurrent study changes. Successful writes use the same validated atomic profile file, including backup replacement/recovery. The `wocs` flow checks bookmark add/edit/jump/remove, last-page restoration, rating schedules, hidden answers, activity recreation and fitness-record isolation. The `manual` and `imports` flows passed independently with schema 8. Local debug and release builds/lint passed with 93 JVM tests and 24 host safety tests.
+
+Gradle daemon criteria require Java 21 without a vendor lock; Actions installs Temurin 21. Android Studio JBR 25 can launch the wrapper locally while Gradle selects the installed Java 21 runtime. This keeps hosted builds independent of IDE-specific JDK installations.

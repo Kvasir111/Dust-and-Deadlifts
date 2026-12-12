@@ -48,7 +48,7 @@ Read the build files for current versions rather than assuming versions from cha
 - Agent testing uses `-PpreviewBuild=true` (`com.aft.tracker.preview`), not the production package (`com.aft.tracker`). Verify the APK's application ID before installing.
 - Preview data may still belong to the user. Do not uninstall, reset or overwrite an existing profile to run tests. Use a disposable profile, or back up and restore its records, recovery files, preferences and relevant databases. Do not interrupt an active workout. Restore any changed device permissions, location, clock, font scale or display settings.
 - Record-management tests deliberately import, replace and delete records. Never run them against real records without isolation and restoration. Temporary helpers under `/tmp` are not durable project infrastructure.
-- Preserve stable record IDs, historical scoring context, validated imports and atomic writes. Current backup schema is 7 with support for schemas 1–6; changes must retain existing data and migration coverage. Corrected/deleted records can legitimately change derived achievements.
+- Preserve stable record IDs, historical scoring context, validated imports and atomic writes. Current backup schema is 8 with support for schemas 1–7; changes must retain existing data and migration coverage. Corrected/deleted records can legitimately change derived achievements.
 - Keep practice-event scores separate from full AFT totals and readiness results. Verify current official Army/course requirements before changing scoring or eligibility; preserve users' configurable goals.
 
 ## Releases and credentials

@@ -12,7 +12,7 @@ class FieldManualTest {
     @Test fun `manual data round trips with fitness history and recovery backups`() {
         val original = AppData(manual = saved, body = listOf(BodyRecord(id = "body", date = "2026-01-01", heightInches = 70.0, waistInches = 34.0)))
         assertEquals(original, DataCodec.decode(DataCodec.encode(original)))
-        assertEquals(7, JSONObject(DataCodec.encode(original)).getInt("schemaVersion"))
+        assertEquals(8, JSONObject(DataCodec.encode(original)).getInt("schemaVersion"))
     }
 
     @Test fun `schemas one through six migrate without changing records`() {

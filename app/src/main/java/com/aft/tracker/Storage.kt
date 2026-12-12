@@ -18,7 +18,7 @@ import org.json.JSONObject
 
 object DataCodec {
     fun encode(data: AppData): String = JSONObject().apply {
-        put("schemaVersion", 7)
+        put("schemaVersion", 8)
         put("manual", ManualCodec.encode(data.manual))
         put("achievements", JSONObject().apply {
             put("celebrations", data.achievementPreferences.celebrations); put("initialized", data.achievementPreferences.initialized)
@@ -51,7 +51,7 @@ object DataCodec {
     fun decode(text: String): AppData {
         val json = JSONObject(text)
         val version = json.getInt("schemaVersion")
-        require(version in 1..7) { "Unsupported backup version" }
+        require(version in 1..8) { "Unsupported backup version" }
         if (version >= 2) require(json.has("rucks") && json.has("activeRuck")) { "Incomplete ruck backup" }
         if (version >= 4) require(json.has("training")) { "Incomplete training backup" }
         if (version >= 5) require(json.has("achievements")) { "Incomplete achievement backup" }
@@ -100,7 +100,7 @@ object DataCodec {
         val active = if (json.has("activeRuck") && !json.isNull("activeRuck")) RuckCodec.decode(json.getJSONObject("activeRuck")) else null
         require((practice.map { it.id } + fitness.map { it.id } + body.map { it.id } + rucks.map { it.session.id } + listOfNotNull(active?.id)).let { it.size == it.toSet().size }) { "Duplicate record IDs" }
         require(version < 7 || json.has("manual")) { "Incomplete field manual backup" }
-        val manual = if (json.has("manual")) ManualCodec.decode(json.getJSONObject("manual")) else ManualPreferences()
+        val manual = if (json.has("manual")) ManualCodec.decode(json.getJSONObject("manual"), requireWocs = version >= 8) else ManualPreferences()
         return AppData(profile, fitness, body, rucks, active, training, achievements, practice, manual)
     }
 
@@ -160,7 +160,25 @@ class TrackerRepository private constructor(private val application: Application
 
     fun save(record: FitnessRecord) = update("AFT saved") { it.copy(fitness = it.fitness.filterNot { r -> r.id == record.id } + record) }
     fun save(record: BodyRecord) = update("Measurements saved") { it.copy(body = it.body.filterNot { r -> r.id == record.id } + record) }
-    fun manual(value: ManualPreferences) = update("Manual saved") { value.validate(); it.copy(manual = value) }
+    fun manual(value: ManualPreferences) = update("Manual saved") { value.validate(); it.copy(manual = value.copy(wocs = it.manual.wocs)) }
+    // Reader position and ratings may arrive while another save is pending. Serialize transforms
+    // against the latest data instead of dropping them or replacing unrelated Manual fields.
+    fun wocs(change: WocsChange) {
+        scope.launch {
+            mutex.withLock {
+                if (mutable.value.loading || mutable.value.fatalError != null) return@withLock
+                runCatching {
+                    val previous = mutable.value.data
+                    val progress = change(previous.manual.wocs).also { it.validate() }
+                    if (progress == previous.manual.wocs) return@withLock
+                    val next = previous.copy(manual = previous.manual.copy(wocs = progress))
+                    DataCodec.decode(DataCodec.encode(next))
+                    write(next)
+                    mutable.value = mutable.value.copy(data = next)
+                }.onFailure { report("Could not save study progress. Your previous data is intact.") }
+            }
+        }
+    }
     fun profile(profile: Profile) = update("Profile saved") { it.copy(profile = profile) }
     fun appearance(mode: AppearanceMode) = update("Appearance saved") { it.copy(profile = it.profile.copy(appearance = mode)) }
     fun delete(id: String) = update("Record deleted", undoable = true) { it.copy(fitness = it.fitness.filterNot { r -> r.id == id }, body = it.body.filterNot { r -> r.id == id }, eventPractice = it.eventPractice.filterNot { r -> r.id == id }) }
@@ -291,6 +309,7 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
     fun save(record: FitnessRecord) = repository.save(record)
     fun save(record: BodyRecord) = repository.save(record)
     fun manual(value: ManualPreferences) = repository.manual(value)
+    fun wocs(change: WocsChange) = repository.wocs(change)
     fun profile(profile: Profile) = repository.profile(profile)
     fun appearance(mode: AppearanceMode) = repository.appearance(mode)
     fun delete(id: String) = repository.delete(id)

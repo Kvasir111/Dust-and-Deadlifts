@@ -8,9 +8,11 @@ data class ManualCheckItem(val id: String, val text: String, val checked: Boolea
 data class ManualPreferences(
     val bookmarks: Set<String> = emptySet(),
     val notes: String = "",
-    val checklists: Map<String, List<ManualCheckItem>> = defaultManualChecklists()
+    val checklists: Map<String, List<ManualCheckItem>> = defaultManualChecklists(),
+    val wocs: WocsProgress = WocsProgress()
 ) {
     fun validate() {
+        wocs.validate()
         require(notes.length <= 20000)
         require(bookmarks.size <= 200 && bookmarks.all { it.matches(Regex("[a-zA-Z0-9_.-]{1,100}")) })
         require(checklists.keys == manualChecklistTitles.keys)
@@ -34,6 +36,7 @@ object ManualCodec {
         value.validate()
         return JSONObject().apply {
             put("bookmarks", JSONArray(value.bookmarks.sorted())); put("notes", value.notes)
+            put("wocs", WocsProgressCodec.encode(value.wocs))
             put("checklists", JSONObject().apply {
                 value.checklists.forEach { (key, items) -> put(key, JSONArray().apply {
                     items.forEach { item -> put(JSONObject().put("id", item.id).put("text", item.text).put("checked", item.checked)) }
@@ -41,7 +44,8 @@ object ManualCodec {
             })
         }
     }
-    fun decode(json: JSONObject): ManualPreferences {
+    fun decode(json: JSONObject, requireWocs: Boolean = false): ManualPreferences {
+        require(!requireWocs || json.has("wocs")) { "Incomplete WOCS backup" }
         val saved = json.getJSONArray("bookmarks")
         val bookmarks = List(saved.length()) { saved.getString(it) }
         require(bookmarks.distinct().size == bookmarks.size)
@@ -49,7 +53,7 @@ object ManualCodec {
         return ManualPreferences(bookmarks.toSet(), json.getString("notes"), lists.keys().asSequence().associateWith { key ->
             val values = lists.getJSONArray(key)
             List(values.length()) { index -> values.getJSONObject(index).let { ManualCheckItem(it.getString("id"), it.getString("text"), it.getBoolean("checked")) } }
-        }).also { it.validate() }
+        }, if (json.has("wocs")) WocsProgressCodec.decode(json.getJSONObject("wocs")) else WocsProgress()).also { it.validate() }
     }
 }
 

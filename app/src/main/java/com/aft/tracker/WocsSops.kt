@@ -9,7 +9,7 @@ import androidx.core.graphics.createBitmap
 import java.io.File
 import java.io.InputStream
 
-internal enum class WocsSop(val title: String, val description: String) {
+enum class WocsSop(val title: String, val description: String) {
     BARRACKS("Barracks SOP", "Room layouts, equipment displays and barracks standards."),
     WOC("WOC SOP", "Candidate policies, procedures and responsibilities.");
 
@@ -26,6 +26,12 @@ internal object WocsSopFiles {
     }
 
     @Synchronized fun pages(file: File): Int = renderer(file).use { it.pageCount }
+    fun fingerprint(file: File): String = file.inputStream().use { input ->
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(8192)
+        while (true) { val read = input.read(buffer); if (read < 0) break; digest.update(buffer, 0, read) }
+        digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
 
     /** Validate before atomic replacement; canceled/invalid imports leave the old copy intact. */
     @Synchronized fun import(context: Context, sop: WocsSop, input: InputStream) {

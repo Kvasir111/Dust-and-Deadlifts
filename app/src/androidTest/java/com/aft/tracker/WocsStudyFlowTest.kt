@@ -62,6 +62,14 @@ class WocsStudyFlowTest {
             rule.onNodeWithTag("sop.next").performScrollTo().performClick()
             rule.waitUntil(10_000) { rule.onAllNodesWithTag("sop.image").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("sop.page").assertTextEquals("PDF page 2 of 3")
+            rule.onNodeWithTag("sop.bookmark").performScrollTo().performClick()
+            rule.onNodeWithTag("sop.bookmark.label").performTextReplacement("Locker layout")
+            rule.onNodeWithTag("sop.bookmark.save").performClick()
+            rule.waitUntil(10_000) { repo.state.value.data.manual.wocs.documents[sop.name]?.bookmarks == listOf(SopBookmark(1, "Locker layout")) }
+            rule.onNodeWithTag("sop.bookmark").performScrollTo().performClick()
+            rule.onNodeWithTag("sop.bookmark.label").performTextReplacement("Inspection layout")
+            rule.onNodeWithTag("sop.bookmark.save").performClick()
+            rule.waitUntil(10_000) { repo.state.value.data.manual.wocs.documents[sop.name]?.bookmarks == listOf(SopBookmark(1, "Inspection layout")) }
             rule.activityRule.scenario.recreate()
             rule.waitUntil(10_000) { rule.onAllNodesWithTag("sop.image").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("sop.page").assertTextEquals("PDF page 2 of 3")
@@ -79,13 +87,67 @@ class WocsStudyFlowTest {
             rule.waitUntil(10_000) { repo.state.value.data.profile.appearance == AppearanceMode.LIGHT && !repo.state.value.busy }
             tap("Read Barracks SOP")
             rule.waitUntil(10_000) { rule.onAllNodesWithTag("sop.image").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("sop.page").assertTextEquals("PDF page 3 of 3")
+            rule.onNodeWithTag("sop.bookmarks").performScrollTo().performClick()
+            capture("sop-saved-pages")
+            rule.onNodeWithTag("sop.saved.1").performClick()
+            rule.waitUntil(10_000) { rule.onAllNodesWithTag("sop.image").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("sop.page").assertTextEquals("PDF page 2 of 3")
             capture("sop-reader-light")
+            rule.onNodeWithTag("sop.bookmark").performScrollTo().performClick()
+            rule.onNodeWithTag("sop.bookmark.remove").performClick()
+            rule.waitUntil(10_000) { repo.state.value.data.manual.wocs.documents[sop.name]?.bookmarks?.isEmpty() == true }
             rule.onNodeWithTag("sop.close").performScrollTo().performClick()
             rule.onNodeWithTag("wocs.read").performScrollTo().performClick()
             rule.onNodeWithTag("wocs.paragraph.0").assertTextEquals(WocsStudy.definition[0])
         } finally {
             if (before == null) file.delete() else file.writeBytes(before)
         }
+    }
+
+    @Test fun spacedRecallSchedulesDueCardsAndPersistsWithoutChangingRecords() {
+        val repo = TrackerRepository.get(rule.activity.application)
+        rule.waitUntil(10_000) { !repo.state.value.loading && !repo.state.value.busy }
+        val original = repo.state.value.data
+        repo.wocs { it.copy(recall = emptyMap()) }
+        rule.waitUntil(10_000) { repo.state.value.data.manual.wocs.recall.isEmpty() }
+        rule.onNodeWithTag("navigation.MANUAL").performClick()
+        rule.onNodeWithTag("manual.section.WOCS").performScrollTo().performClick()
+        rule.onNodeWithTag("wocs.spaced").performScrollTo().performClick()
+        rule.onNodeWithTag("wocs.due").assertTextEquals("6 of 6 sentences due")
+        rule.onNodeWithTag("wocs.answer").assertDoesNotExist()
+        rule.onNodeWithTag("wocs.grade.NAILED").assertDoesNotExist()
+        val grades = listOf(RecallGrade.MISSED, RecallGrade.HESITANT) + List(4) { RecallGrade.NAILED }
+        grades.forEachIndexed { index, grade ->
+            tap("Reveal sentence")
+            if (index == 0) capture("spaced-recall")
+            rule.onNodeWithTag("wocs.grade.${grade.name}").performScrollTo().performClick()
+            rule.waitUntil(10_000) { repo.state.value.data.manual.wocs.recall.size == index + 1 }
+            assertEquals(grade, repo.state.value.data.manual.wocs.recall.getValue(index).grade)
+            rule.onNodeWithTag("wocs.due").assertTextEquals("${5 - index} of 6 sentences due")
+            if (index == 0) {
+                rule.activityRule.scenario.recreate()
+                rule.onNodeWithTag("wocs.progress").assertTextEquals("Sentence 2 of 6")
+                rule.onNodeWithTag("wocs.answer").assertDoesNotExist()
+            }
+        }
+        rule.onNodeWithText("All caught up").assertExists()
+        rule.onNodeWithTag("wocs.nextReview").assertExists()
+        capture("spaced-complete")
+        val saved = repo.state.value.data.manual.wocs
+        assertEquals(saved, DataCodec.decode(File(rule.activity.filesDir, "tracker.json").readText()).manual.wocs)
+        rule.onNodeWithTag("navigation.BODY").performClick()
+        rule.onNodeWithTag("navigation.MANUAL").performClick()
+        rule.onNodeWithTag("wocs.due").assertTextEquals("0 of 6 sentences due")
+        rule.onNodeWithTag("wocs.practice").performScrollTo().performClick()
+        tap("Reveal sentence")
+        assertEquals(saved, repo.state.value.data.manual.wocs)
+        assertEquals(original.fitness, repo.state.value.data.fitness)
+        assertEquals(original.eventPractice, repo.state.value.data.eventPractice)
+        assertEquals(original.rucks, repo.state.value.data.rucks)
+        assertEquals(original.body, repo.state.value.data.body)
+        repo.wocs { original.manual.wocs }
+        rule.waitUntil(10_000) { repo.state.value.data.manual.wocs == original.manual.wocs }
     }
 
     @Test fun readRecallHideHintsNavigationAndRecreation() {

@@ -25,7 +25,7 @@ private enum class ManualSection(val label: String) { GUIDES("Guides"), WOCS("WO
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPreferences) -> Unit,
-    practice: (Event) -> Unit, track: (WorkoutKind, PaceResult?) -> Unit) {
+    practice: (Event) -> Unit, track: (WorkoutKind, PaceResult?) -> Unit, updateWocs: (WocsChange) -> Unit) {
     var section by rememberSaveable { mutableStateOf(ManualSection.GUIDES) }
     var query by rememberSaveable { mutableStateOf("") }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
@@ -39,7 +39,7 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
         if (guide != null) {
             TextButton(onClick = { guideId = null }) { AppIcon(AppIcons.ArrowBack, null); Text("Back to guides") }
             if (guide.action == "study") {
-                WocsStudyContent("guide.${guide.id}" in preferences.bookmarks, busy) { bookmark("guide.${guide.id}") }
+                WocsStudyContent("guide.${guide.id}" in preferences.bookmarks, busy, preferences.wocs, updateWocs) { bookmark("guide.${guide.id}") }
             } else {
             Text(guide.title, style = MaterialTheme.typography.headlineMedium)
             Text(if (guide.official) "Official reference summary" else "Training reference", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -86,7 +86,7 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
                 ManualSection.TOOLS -> ManualPaceTools(data, track)
                 ManualSection.CHECKLISTS -> ManualChecklists(preferences, busy, save)
                 ManualSection.NOTES -> ManualNotes(preferences, busy, save)
-                ManualSection.WOCS -> WocsStudyContent("guide.${WocsStudy.GUIDE_ID}" in preferences.bookmarks, busy) { bookmark("guide.${WocsStudy.GUIDE_ID}") }
+                ManualSection.WOCS -> WocsStudyContent("guide.${WocsStudy.GUIDE_ID}" in preferences.bookmarks, busy, preferences.wocs, updateWocs) { bookmark("guide.${WocsStudy.GUIDE_ID}") }
             } }
         }
     }
