@@ -71,7 +71,7 @@ fun calculatePace(distance: Double, unit: DistanceUnit, seconds: Double, fromPac
 }
 
 internal data class ManualGuide(val id: String, val title: String, val category: String, val summary: String,
-    val sections: List<Pair<String, String>>, val source: String, val url: String, val official: Boolean = false, val action: String? = null)
+    val sections: List<Pair<String, String>>, val source: String, val url: String?, val official: Boolean = false, val action: String? = null)
 
 internal object FieldManual {
     const val REVIEWED = "2026-12-10"
@@ -83,6 +83,8 @@ internal object FieldManual {
     val recovery = listOf("Overhead Arm Pull", "Rear Lunge", "Extend and Flex", "Thigh Stretch", "Single-Leg Over", "Groin Stretch", "Calf Stretch", "Hamstring Stretch")
     private fun ordered(items: List<String>) = items.mapIndexed { index, name -> "${index + 1}. $name" }.joinToString("\n")
     val guides = listOf(
+        ManualGuide(WocsStudy.GUIDE_ID, "Warrant officer definition", "WOCS", "Read and memorize your class-provided WO definition.",
+            WocsStudy.definition.mapIndexed { index, text -> "Sentence ${index + 1}" to text }, "Class-provided WOCS reference", null, action = "study"),
         ManualGuide("prep", "Army Preparation Drill", "Drills", "Warm-up reference · ATP 7-22.02, chapter 3.",
             listOf("Drill order" to ordered(preparation), "Execution" to "Use chapter 3 for starting positions, cadence, counts and modified movements. Follow the repetitions directed for your training phase and session."), "ATP 7-22.02 · chapter 3", DRILLS, true),
         ManualGuide("recovery", "Army Recovery Drill", "Drills", "Cooldown reference · ATP 7-22.02, chapter 16.",

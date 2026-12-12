@@ -15,7 +15,7 @@
 - `Scoring.kt` and `app/src/main/assets/aft_scores.csv`: AFT scoring and record types; `Ruck.kt`, `RuckCodec.kt`, `RuckService.kt` and tracking UI: workout models, GPS and foreground service.
 - `Readiness.kt`, `Achievements.kt`, `Trends.kt` and their UI files: derived results. Individual event practice is separate from complete AFTs and readiness evidence.
 - `Theme.kt`, `MonkeUi.kt`, `Holiday*.kt`, `SeasonalPalettes.kt`, `AppIcons.kt` and `app/src/main/res/`: visual system, calendar themes and assets.
-- `TrainingResources*.kt`: curated program links; `FieldManual*.kt`: offline guides, pace tools, checklists, bookmarks and notes. `Updates.kt`, `UpdatesUi.kt`, `ReleaseInfo.kt`: optional GitHub release checks.
+- `TrainingResources*.kt`: curated program links; `FieldManual*.kt`: offline guides, pace tools, checklists, bookmarks and notes; `Wocs*.kt`: class study text, recall practice and personal offline SOP imports/reading. `Updates.kt`, `UpdatesUi.kt`, `ReleaseInfo.kt`: optional GitHub release checks.
 - `app/src/test/`: JVM tests; `app/src/androidTest/`: device flows; `scripts/`: scoring extraction, icon import and release packaging; `design/`: artwork and previews.
 
 ## Local environment and builds

@@ -91,7 +91,7 @@ python3 scripts/test_device.py
 python3 scripts/test_device.py --serial emulator-5554 --flow records --flow imports
 ```
 
-The runner builds both preview APKs, verifies their application IDs and test target, and runs `platform`, `records`, `imports`, `library`, `holidays` and `manual` separately with fresh sample profiles. `--skip-build` uses existing APKs and still verifies their IDs. Multiple connected devices require `--serial`. Only a booted emulator's primary Android user is supported; physical devices are refused. It never invokes `connectedDebugAndroidTest` or uninstalls either app. Preview/test APKs remain installed and the preview app is left stopped; previous APK binaries are not restored.
+The runner builds both preview APKs, verifies their application IDs and test target, and runs `platform`, `records`, `imports`, `library`, `holidays`, `manual` and `wocs` separately with fresh sample profiles. `--skip-build` uses existing APKs and still verifies their IDs. Multiple connected devices require `--serial`. Only a booted emulator's primary Android user is supported; physical devices are refused. It never invokes `connectedDebugAndroidTest` or uninstalls either app. Preview/test APKs remain installed and the preview app is left stopped; previous APK binaries are not restored.
 
 The scripts support Linux/macOS shells; device locking uses Python's Unix `fcntl` module to prevent overlapping runs on the same emulator. If installation fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the existing preview was signed with another debug key. Use a dedicated emulator or the original debug signing key; the runner preserves the existing profile rather than uninstalling it.
 

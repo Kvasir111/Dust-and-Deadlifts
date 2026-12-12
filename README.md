@@ -38,7 +38,7 @@ This is a personal training aid. Confirm your current course requirements and of
 
 Open **Manual** in the main navigation, or the **Monke Field Manual** shortcut on Overview. The library keeps brief summaries available offline; full programs open in your browser. Settings is available from the gear in the top bar.
 
-Use **Guides** for quick references, **Programs** for the curated library, **Pace tools** for mile/km plans, **Checklists** for personal and course preparation, and **Notes** for your own observations. The drill guides list the ten Preparation Drill exercises and eight Recovery Drill movements, with chapter references to [ATP 7-22.02](https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf). Full execution instructions stay at the official source. Save notes explicitly; saved notes, checklist changes and bookmarks are included in JSON backups.
+Use **Guides** for quick references, **WOCS** for class study material, **Programs** for the curated library, **Pace tools** for mile/km plans, **Checklists** for personal and course preparation, and **Notes** for your own observations. WOCS includes the class-provided warrant officer definition with its exact wording, sentence-by-sentence recall, opening-word hints and hide/reveal controls. The definition is also searchable and bookmarkable from Guides. **SOP references** lets you import personal Barracks and WOC SOP PDFs for offline reading, page jump and zoom. These PDFs stay on your device and are separate from fitness backups; course documents are not bundled in the APK. The drill guides list the ten Preparation Drill exercises and eight Recovery Drill movements, with chapter references to [ATP 7-22.02](https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf). Full execution instructions stay at the official source. Save notes explicitly; saved notes, checklist changes and bookmarks are included in JSON backups.
 
 | Source | Focus | Access |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ The app uses native Kotlin and Jetpack Compose. To work on it, open the project 
 scripts/check.sh
 ```
 
-This checks the preview build, JVM tests, lint and validation-script safety tests. The preview APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With an emulator running, use `python3 scripts/test_device.py` for the six isolated device flows. See the development guide for recovery and reporting details. Use a signed release APK for distribution.
+This checks the preview build, JVM tests, lint and validation-script safety tests. The preview APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With an emulator running, use `python3 scripts/test_device.py` for the seven isolated device flows. See the development guide for recovery and reporting details. Use a signed release APK for distribution.
 
 - [Development guide](docs/development.md): build setup, preview builds, scoring data and tracking behavior.
 - [Release guide](docs/releasing.md): signing, APK packaging, publishing and update checks.

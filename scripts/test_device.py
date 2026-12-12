@@ -32,6 +32,7 @@ FLOWS = {
     "library": "TrainingLibraryFlowTest",
     "holidays": "HolidayThemeTest",
     "manual": "FieldManualFlowTest",
+    "wocs": "WocsStudyFlowTest",
 }
 PERMISSIONS = ["android.permission.ACCESS_COARSE_LOCATION",
                "android.permission.ACCESS_FINE_LOCATION", "android.permission.POST_NOTIFICATIONS"]
@@ -247,7 +248,7 @@ def lock_device(serial):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", help="adb emulator serial; required if multiple devices are connected")
-    parser.add_argument("--flow", choices=FLOWS, action="append", help="repeat to select flows; default: all six")
+    parser.add_argument("--flow", choices=FLOWS, action="append", help="repeat to select flows; default: all seven")
     parser.add_argument("--skip-build", action="store_true", help="use existing preview and test APKs")
     parser.add_argument("--restore", type=Path, metavar="SNAPSHOT_DIRECTORY", help="recover an interrupted run; skips tests")
     args = parser.parse_args()

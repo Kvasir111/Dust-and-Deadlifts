@@ -20,7 +20,7 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToLong
 
-private enum class ManualSection(val label: String) { GUIDES("Guides"), PROGRAMS("Programs"), TOOLS("Pace tools"), CHECKLISTS("Checklists"), NOTES("Notes") }
+private enum class ManualSection(val label: String) { GUIDES("Guides"), WOCS("WOCS"), PROGRAMS("Programs"), TOOLS("Pace tools"), CHECKLISTS("Checklists"), NOTES("Notes") }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -38,6 +38,9 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
     Page(guideId ?: section.name) {
         if (guide != null) {
             TextButton(onClick = { guideId = null }) { AppIcon(AppIcons.ArrowBack, null); Text("Back to guides") }
+            if (guide.action == "study") {
+                WocsStudyContent("guide.${guide.id}" in preferences.bookmarks, busy) { bookmark("guide.${guide.id}") }
+            } else {
             Text(guide.title, style = MaterialTheme.typography.headlineMedium)
             Text(if (guide.official) "Official reference summary" else "Training reference", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text(guide.summary)
@@ -46,11 +49,12 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
             }
             guide.sections.forEach { (title, text) -> Panel(title) { Text(text) } }
             Text("${guide.source} · reviewed ${FieldManual.REVIEWED}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ManualSource(guide.url)
+            guide.url?.let { ManualSource(it) }
             if (guide.action == "practice") SecondaryButton(onClick = {
                 practice(when (guide.id) { "hrp" -> Event.HRP; "sdc" -> Event.SDC; "plank" -> Event.PLK; "2mr" -> Event.RUN; else -> Event.MDL })
             }, enabled = !busy) { Text("Log event practice") }
             if (guide.action == "ruck") SecondaryButton(onClick = { track(WorkoutKind.RUCK, null) }) { Text("Open ruck setup") }
+            }
         } else {
             MonkeBanner(MonkeSection.LIBRARY, compact = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -82,6 +86,7 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
                 ManualSection.TOOLS -> ManualPaceTools(data, track)
                 ManualSection.CHECKLISTS -> ManualChecklists(preferences, busy, save)
                 ManualSection.NOTES -> ManualNotes(preferences, busy, save)
+                ManualSection.WOCS -> WocsStudyContent("guide.${WocsStudy.GUIDE_ID}" in preferences.bookmarks, busy) { bookmark("guide.${WocsStudy.GUIDE_ID}") }
             } }
         }
     }
