@@ -250,3 +250,21 @@ Validation: preview app/test APK builds and lint passed with no findings. Five p
 
 
 0.8.0 release preparation: version name 0.8.0 / code 9. The signed production APK passed 121 release JVM tests, 24 host safety checks and release lint with no findings. Packaging verified `com.aft.tracker`, the release version/code, non-debuggable status and the production certificate pinned in `.github/release-signing.sha256`. No toolchain or dependency changes were introduced for this release.
+
+## Design review refinements
+
+The post-0.8.0 design pass preserves the phosphor palette, NVG artwork, Gimme Danger page/section identity and native navigation. Functional `titleLarge` roles use Material's readable UI typography instead of the brand face; the top app bar and monkey banners explicitly retain brand styles.
+
+Overview puts AFT/measurement logging immediately below its banner. Readiness shows a compact three-result summary, with full evidence and configuration separately expandable. Optional dates remain hidden until configured. Monke Focus exposes the next event's concrete passing/goal gap and a practice action without requiring expansion.
+
+The Manual groups its existing sections under References (Guides/Programs), Study (Study cards/WOCS) and Tools (Pace tools/Checklists/Training notes). Existing section keys and saved content are preserved. Continue studying opens due custom-card reviews across decks; the one-shot request is consumed so later manual navigation does not force review mode. Training notes explains where to find separate SOP-linked notes. Manage deck is a visible text action and due-card headings handle singular/plural.
+
+Ruck setup opens as a summary of session type, distance, load, target and clock behavior with its Start action. Edit ruck setup exposes existing controls; invalid Start attempts expand the editor with validation. The same plan validation, permission flow, service and record model remain in use.
+
+AFT, body-measurement and individual-event forms report dirty state from their editable values against a saveable opening snapshot. Both toolbar and system Back use the same discard/keep-editing dialog; untouched or reverted forms exit directly. Opening values and edits survive Activity recreation. Saving still uses the existing repository; no persistence, migration, scoring, dependencies or release versions change in this pass.
+
+Validation for this pass: 121 JVM tests and 24 host safety tests passed; preview app/test APK builds passed. Lint completed with 0 errors and two version-availability advisories (Gradle wrapper and test-only org.json); unrelated dependencies were not upgraded. Five reviewed foreground/background role pairs met 4.5:1 in both base themes (minimum 6.08:1 light and 8.02:1 dark); this is not a full seasonal/accessibility audit.
+
+Fourteen emulator tests passed across records (2), personal tools (6), Manual (1), training library (1), platform/workout controls (1) and WOCS (3). Coverage includes dirty/pristine/reverted entries, toolbar/system Back, Activity recreation, existing record editing, direct due-review navigation, ruck validation, notes/checklist preservation, SOP source links and light/dark/200% text/wide editor layouts. The initial combined shell was interrupted during Manual; its preview snapshot was explicitly restored before independent reruns. A goal-save tap needed a keyboard-resize wait; a WOCS test needed the new References navigation step. Assertions were retained. Completed runs restored preview files, permissions and device settings. Reports: `20261217-161711` (records), `20261217-162255` (Manual/library/platform), and `20261217-162534` (final personal/WOCS). An intermediate personal run timed out at the goal-save tap and is recorded in `20261217-162100`.
+
+Final synthetic screenshots are `design/preview/refined-overview-light.png`, `refined-overview-large-dark.png`, `refined-ruck-light.png`, `refined-ruck-dark.png` and `refined-study-light.png`. Physical-device GPS/battery behavior and a full TalkBack audit were not performed. No commit, publication or release version change was made.

@@ -53,6 +53,9 @@ class TrackerFlowTest {
         waitFor("500 / 500")
         tap("Edit")
         fill("3-repetition deadlift (lb)", "150")
+        rule.onNodeWithContentDescription("Cancel entry").performClick()
+        rule.onNodeWithText("Keep editing").performClick()
+        rule.onNodeWithTag("input.3-repetition deadlift (lb)").assertTextContains("150")
         tap("Save AFT")
         waitFor("460 / 500")
         tap("Delete")
@@ -79,4 +82,45 @@ class TrackerFlowTest {
         rule.onAllNodesWithText("Delete").onLast().performClick()
         waitFor("Meet your baseline")
     }
+    @Test fun dirtyEntriesRequireDiscardAndSurviveRecreation() {
+        waitFor("Monke Evolution")
+        tap("Log an AFT")
+        // An untouched form leaves without an unnecessary confirmation.
+        rule.onNodeWithContentDescription("Cancel entry").performClick()
+        rule.onNodeWithText("Discard unsaved entry?").assertDoesNotExist()
+        tap("Log an AFT")
+        fill("3-repetition deadlift (lb)", "200")
+        rule.onNodeWithContentDescription("Cancel entry").performClick()
+        rule.onNodeWithText("Discard unsaved entry?").assertExists()
+        rule.onNodeWithText("Keep editing").performClick()
+        rule.onNodeWithTag("input.3-repetition deadlift (lb)").assertTextContains("200")
+        rule.activityRule.scenario.recreate()
+        rule.onNodeWithTag("input.3-repetition deadlift (lb)").assertTextContains("200")
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        rule.runOnIdle { androidx.core.view.WindowCompat.getInsetsController(rule.activity.window, rule.activity.window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime()) }
+        android.os.SystemClock.sleep(700)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK")).use { it.readBytes() }
+        waitFor("Discard unsaved entry?")
+        rule.onNodeWithText("Discard").performClick()
+        tap("Log an AFT")
+        rule.onNodeWithTag("input.3-repetition deadlift (lb)").assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
+        rule.onNodeWithContentDescription("Cancel entry").performClick()
+        rule.onNodeWithTag("navigation.BODY").performClick()
+        tap("Log measurements")
+        fill("Height (in)", "70")
+        rule.onNodeWithContentDescription("Cancel entry").performClick()
+        rule.onNodeWithText("Keep editing").performClick()
+        rule.onNodeWithTag("input.Height (in)").assertTextContains("70")
+        // Returning every field to its opening value makes the form pristine again.
+        fill("Height (in)", "")
+        rule.onNodeWithContentDescription("Cancel entry").performClick()
+        rule.onNodeWithText("Discard unsaved entry?").assertDoesNotExist()
+        rule.onNodeWithTag("navigation.FITNESS").performClick()
+        tap("Event practice"); tap("Log event practice")
+        fill("3-repetition deadlift (lb)", "200")
+        rule.onNodeWithContentDescription("Cancel entry").performClick()
+        rule.onNodeWithText("Discard unsaved entry?").assertExists()
+        rule.onNodeWithText("Discard").performClick()
+    }
+
 }

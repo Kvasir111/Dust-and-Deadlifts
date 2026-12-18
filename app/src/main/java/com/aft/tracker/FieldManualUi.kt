@@ -20,13 +20,24 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToLong
 
-private enum class ManualSection(val label: String) { GUIDES("Guides"), WOCS("WOCS"), PROGRAMS("Programs"), TOOLS("Pace tools"), CHECKLISTS("Checklists"), NOTES("Notes"), STUDY("Study cards") }
+private enum class ManualSection(val label: String) { GUIDES("Guides"), WOCS("WOCS"), PROGRAMS("Programs"), TOOLS("Pace tools"), CHECKLISTS("Checklists"), NOTES("Training notes"), STUDY("Study cards") }
+
+private enum class ManualGroup(val label: String, val first: ManualSection) {
+    REFERENCES("References", ManualSection.GUIDES), STUDY("Study", ManualSection.STUDY), TOOLS("Tools", ManualSection.TOOLS)
+}
+
+private val ManualSection.group: ManualGroup get() = when (this) {
+    ManualSection.GUIDES, ManualSection.PROGRAMS -> ManualGroup.REFERENCES
+    ManualSection.WOCS, ManualSection.STUDY -> ManualGroup.STUDY
+    else -> ManualGroup.TOOLS
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPreferences) -> Unit,
     practice: (Event) -> Unit, track: (WorkoutKind, PaceResult?) -> Unit, updateWocs: (WocsChange) -> Unit, updatePersonal: (PersonalChange) -> Unit, initialGuide: String? = null, guideHandled: () -> Unit = {}) {
     var section by rememberSaveable { mutableStateOf(ManualSection.GUIDES) }
+    var reviewDue by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
     var guideId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -64,7 +75,18 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
         } else {
             MonkeBanner(MonkeSection.LIBRARY, compact = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ManualSection.entries.forEach { item -> FilterChip(selected = section == item, onClick = { section = item }, label = { Text(item.label) }, modifier = Modifier.testTag("manual.section.${item.name}")) }
+                ManualGroup.entries.forEach { group ->
+                    FilterChip(selected = section.group == group, onClick = { section = group.first }, label = { Text(group.label) }, modifier = Modifier.testTag("manual.group.${group.name}"))
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ManualSection.entries.filter { it.group == section.group }.forEach { item ->
+                    FilterChip(selected = section == item, onClick = { section = item }, label = { Text(item.label) }, modifier = Modifier.testTag("manual.section.${item.name}"))
+                }
+            }
+            if (section.group == ManualGroup.REFERENCES) {
+                val due = data.personal.dueCards(System.currentTimeMillis()).size
+                if (due > 0) TextButton(onClick = { reviewDue = true; section = ManualSection.STUDY }, modifier = Modifier.testTag("manual.continueStudy")) { Text("Continue studying · $due due") }
             }
             sectionState.SaveableStateProvider(section.name) { when (section) {
                 ManualSection.GUIDES, ManualSection.PROGRAMS -> {
@@ -91,8 +113,11 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
                 }
                 ManualSection.TOOLS -> ManualPaceTools(data, track)
                 ManualSection.CHECKLISTS -> ManualChecklists(preferences, busy, save)
-                ManualSection.NOTES -> ManualNotes(preferences, busy, save)
-                ManualSection.STUDY -> StudyCardsContent(data.personal, busy, updatePersonal, openSource)
+                ManualSection.NOTES -> {
+                    Text("General training notes. Notes linked to SOP pages are in Study cards.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ManualNotes(preferences, busy, save)
+                }
+                ManualSection.STUDY -> StudyCardsContent(data.personal, busy, updatePersonal, openSource, reviewDue) { reviewDue = false }
                 ManualSection.WOCS -> WocsStudyContent("guide.${WocsStudy.GUIDE_ID}" in preferences.bookmarks, busy, preferences.wocs, updateWocs, data.personal, updatePersonal) { bookmark("guide.${WocsStudy.GUIDE_ID}") }
             } }
         }

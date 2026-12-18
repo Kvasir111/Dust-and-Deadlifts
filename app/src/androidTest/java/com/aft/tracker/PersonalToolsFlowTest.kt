@@ -35,7 +35,7 @@ class PersonalToolsFlowTest {
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         File(rule.activity.cacheDir, "personal-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }; bitmap.recycle()
     }
-    private fun study() { tag("navigation.MANUAL").performClick(); tag("manual.section.STUDY").performScrollTo().performClick() }
+    private fun study() { tag("navigation.MANUAL").performClick(); tag("manual.group.STUDY").performScrollTo().performClick(); tag("manual.section.STUDY").performScrollTo().performClick() }
 
     @Test fun multipleOptionalTargetsCanBeAddedEditedRemovedAndRestored() {
         seed()
@@ -117,6 +117,10 @@ class PersonalToolsFlowTest {
             eventPractice = listOf(EventPractice(id = "hrp", date = today.plusDays(0).toString(), age = 25, standard = Standard.GENERAL_MALE, event = Event.HRP, result = 5))))
         tap("AFT weak points & goals"); tap("Event goal · 80 points")
         tag("focus.goal").performScrollTo().performTextReplacement("85")
+        // Wait for the native IME resize before tapping the save button's coordinates.
+        rule.runOnIdle { androidx.core.view.WindowCompat.getInsetsController(rule.activity.window, rule.activity.window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime()) }
+        android.os.SystemClock.sleep(700)
+        rule.waitForIdle()
         tag("focus.goal.save").performScrollTo().performClick()
         rule.waitUntil(10_000) { repo.state.value.data.personal.eventGoal == 85 }
         tap("Event goal · 85 points")
@@ -153,7 +157,7 @@ class PersonalToolsFlowTest {
             WocsSopFiles.import(rule.activity, sop, bytes.toByteArray().inputStream())
         }
         pdf("Source")
-        tag("navigation.MANUAL").performClick(); tag("manual.section.WOCS").performScrollTo().performClick(); tag("wocs.sops").performScrollTo().performClick()
+        tag("navigation.MANUAL").performClick(); tag("manual.group.STUDY").performScrollTo().performClick(); tag("manual.section.WOCS").performScrollTo().performClick(); tag("wocs.sops").performScrollTo().performClick()
         tag("sop.read.WOC").performScrollTo().performClick()
         rule.waitUntil(10_000) { rule.onAllNodesWithTag("sop.image").fetchSemanticsNodes().isNotEmpty() }
         tag("sop.next").performClick()
@@ -230,6 +234,45 @@ class PersonalToolsFlowTest {
         } finally {
             shell("wm size " + (size ?: "reset")); shell("settings put system font_scale $font")
         }
+    }
+
+    @Test fun manualGroupsAndRuckSummaryKeepPrimaryTasksReachable() {
+        seed(AppData(personal = PersonalTools(
+            decks = listOf(StudyDeck("review-deck", "Course notes")),
+            cards = listOf(StudyCard("review-card", "review-deck", "What should I review?", "The source definition."))
+        )))
+        tag("navigation.MANUAL").performClick()
+        tag("manual.group.REFERENCES").assertIsSelected()
+        tag("manual.section.WOCS").assertDoesNotExist()
+        tag("manual.continueStudy").performScrollTo().performClick()
+        tag("manual.group.STUDY").assertIsSelected()
+        tag("manual.section.STUDY").assertIsSelected()
+        tag("study.review").assertIsSelected()
+        rule.onNodeWithText("1 card due").assertExists()
+        tag("study.browse").performScrollTo().performClick()
+        tag("study.deck.actions").assertTextContains("Manage deck")
+        tag("study.review").performScrollTo().performClick()
+        capture("refined-study-light")
+        tag("manual.group.TOOLS").performScrollTo().performClick()
+        tag("manual.section.NOTES").performScrollTo().performClick()
+        rule.onNodeWithText("General training notes. Notes linked to SOP pages are in Study cards.").assertExists()
+        tag("navigation.RUCK").performClick()
+        rule.onNodeWithText("Start ruck").assertIsDisplayed()
+        rule.onNodeWithTag("input.Distance goal (mi)").assertDoesNotExist()
+        capture("refined-ruck-light")
+        tap("Edit ruck setup")
+        rule.onNodeWithTag("input.Distance goal (mi)").performScrollTo().performTextReplacement("")
+        // Invalid setup must reveal actionable validation and never launch a workout.
+        tap("Start ruck")
+        rule.onNodeWithTag("input.Distance goal (mi)").assertExists()
+        assertNull(repo.state.value.data.activeRuck)
+        rule.onNodeWithText("Check the highlighted setup fields below.").assertExists()
+        rule.onNodeWithTag("input.Distance goal (mi)").performScrollTo().performTextReplacement("6.2")
+        tap("Close ruck setup")
+        rule.onNodeWithTag("input.Distance goal (mi)").assertDoesNotExist()
+        repo.appearance(AppearanceMode.DARK)
+        rule.waitUntil(10_000) { !repo.state.value.busy && repo.state.value.data.profile.appearance == AppearanceMode.DARK }
+        capture("refined-ruck-dark")
     }
 
 }

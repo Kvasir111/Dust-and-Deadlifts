@@ -47,7 +47,7 @@ private fun EventMenu(event: Event?, change: (Event?) -> Unit, allowAll: Boolean
 }
 
 @Composable
-internal fun EventPracticeForm(profile: Profile, existing: EventPractice?, table: ScoreTable, busy: Boolean, save: (EventPractice) -> Unit, initialEvent: Event = Event.MDL) {
+internal fun EventPracticeForm(profile: Profile, existing: EventPractice?, table: ScoreTable, busy: Boolean, save: (EventPractice) -> Unit, initialEvent: Event = Event.MDL, dirtyChanged: (Boolean) -> Unit = {}) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: LocalDate.now().toString()) }
     var age by rememberSaveable { mutableStateOf((existing?.age ?: profile.age).toString()) }
     var standard by rememberSaveable { mutableStateOf(existing?.standard ?: profile.standard) }
@@ -55,6 +55,7 @@ internal fun EventPracticeForm(profile: Profile, existing: EventPractice?, table
     var value by rememberSaveable { mutableStateOf(existing?.let { if (it.event.timed) formatTime(it.result) else it.result.toString() }.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf(existing?.notes.orEmpty()) }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    ReportEntryChanges(listOf(date, age, standard.name, event.name, value, notes), dirtyChanged)
     val result = (if (event.timed) parseTime(value) else value.toIntOrNull())?.takeIf { validPracticeResult(event, it) }
     val ageValue = age.toIntOrNull()?.takeIf { it in 17..120 }
     val valid = result != null && ageValue != null && validDate(date)

@@ -114,7 +114,11 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let(vm::export) }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> uri?.let(vm::exportCsv) }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::previewImport) }
-    val openForm: (String, String?) -> Unit = { type, id -> editId = id; form = type }
+    var formDirty by rememberSaveable { mutableStateOf(false) }
+    var discardForm by rememberSaveable { mutableStateOf(false) }
+    val closeForm = { form = null; formDirty = false; discardForm = false }
+    val requestCloseForm = { if (!state.busy) { if (formDirty) discardForm = true else closeForm() } }
+    val openForm: (String, String?) -> Unit = { type, id -> formDirty = false; discardForm = false; editId = id; form = type }
     LaunchedEffect(notificationRequest) { if (notificationRequest > 0) { tab = Tab.RUCK; form = null; showAchievements = false; showSettings = false } }
 
     LaunchedEffect(state.message) {
@@ -132,7 +136,14 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     BackHandler(tab != Tab.OVERVIEW && mainNavigation) { tab = Tab.OVERVIEW }
     BackHandler(showSettings) { if (!state.busy) { if (settingsPage != null) settingsPage = null else showSettings = false } }
     BackHandler(showAchievements) { showAchievements = false }
-    BackHandler(form != null && !state.busy) { form = null }
+    BackHandler(form != null && !state.busy) { requestCloseForm() }
+    if (discardForm && form != null) AlertDialog(
+        onDismissRequest = { discardForm = false },
+        title = { Text("Discard unsaved entry?") },
+        text = { Text("Your changes have not been saved.") },
+        confirmButton = { TextButton(onClick = closeForm) { Text("Discard") } },
+        dismissButton = { TextButton(onClick = { discardForm = false }) { Text("Keep editing") } }
+    )
     val toolbarTitle = when {
         form != null -> (if (editId == null) "New " else "Edit ") + when (form) {
             "fitness" -> "AFT"
@@ -148,11 +159,11 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(title = { Text(toolbarTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            TopAppBar(title = { Text(toolbarTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (showSettings) IconButton(onClick = { if (settingsPage != null) settingsPage = null else showSettings = false }, enabled = !state.busy) { AppIcon(AppIcons.ArrowBack, if (settingsDetail) "Back to settings" else "Close settings") }
                     else if (showAchievements) IconButton(onClick = { showAchievements = false }) { AppIcon(AppIcons.ArrowBack, "Back") }
-                    else if (form != null) IconButton(onClick = { form = null }, enabled = !state.busy) { AppIcon(AppIcons.ArrowBack, "Cancel entry") }
+                    else if (form != null) IconButton(onClick = requestCloseForm, enabled = !state.busy) { AppIcon(AppIcons.ArrowBack, "Cancel entry") }
                     else if (useMenu) IconButton(onClick = { scope.launch { navigationState.expand() } }) { AppIcon(AppIcons.Menu, "Open navigation") }
                 }, actions = {
                     if (mainNavigation) IconButton(onClick = { settingsPage = null; showSettings = true }, modifier = Modifier.testTag("settings.open")) {
@@ -180,9 +191,9 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
                     showAchievements -> AchievementsScreen(badges)
                     else -> key(form, editId) {
                         when (form) {
-                            "fitness" -> FitnessForm(state.data.profile.let { if (state.data.training.course.combatAft) it.copy(standard = Standard.COMBAT) else it }, state.data.fitness.find { it.id == editId }, vm.table, state.busy, vm::save)
-                            "practice" -> EventPracticeForm(state.data.profile, state.data.eventPractice.find { it.id == editId }, vm.table, state.busy, vm::save, manualPracticeEvent)
-                            "body" -> BodyForm(state.data.profile, state.data.body.find { it.id == editId }, state.busy, vm::save)
+                            "fitness" -> FitnessForm(state.data.profile.let { if (state.data.training.course.combatAft) it.copy(standard = Standard.COMBAT) else it }, state.data.fitness.find { it.id == editId }, vm.table, state.busy, vm::save, { formDirty = it })
+                            "practice" -> EventPracticeForm(state.data.profile, state.data.eventPractice.find { it.id == editId }, vm.table, state.busy, vm::save, manualPracticeEvent, { formDirty = it })
+                            "body" -> BodyForm(state.data.profile, state.data.body.find { it.id == editId }, state.busy, vm::save, { formDirty = it })
                             else -> when (tab) {
                                 Tab.OVERVIEW -> Overview(state.data, vm.table, badges, { showAchievements = true }, { tab = Tab.FITNESS; openForm("fitness", null) }, { tab = Tab.BODY; openForm("body", null) }, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, state.busy, vm::training, { showSettings = true; settingsPage = SettingsPage.GOALS }, { tab = Tab.MANUAL }, vm::personal,
                                     { event -> manualPracticeEvent = event; tab = Tab.FITNESS; practiceTab = true; openForm("practice", null) },
@@ -284,8 +295,9 @@ private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgres
     MonkeBanner(MonkeSection.OVERVIEW, compact = true)
     HolidayGreeting()
     UpdateBanner()
-    TargetCountdown(data.personal, busy, updatePersonal)
+    OverviewEntryActions(newFitness, newBody, busy)
     ReadinessPanel(data, table, busy, saveTraining, requirements)
+    TargetCountdown(data.personal, busy, updatePersonal)
     AftFocusPanel(data, table, updatePersonal, practice, guide)
     val fitness = data.fitness.sortedByDescending { it.date }
     val body = data.body.sortedByDescending { it.date }
@@ -299,7 +311,6 @@ private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgres
                 if (r.age != fitness[1].age || r.standard != fitness[1].standard) Text("Scoring age or standard differs between tests.", style = MaterialTheme.typography.bodySmall)
             }
         } ?: Text("Log your first AFT to see your score.")
-        PrimaryButton(onClick = newFitness, modifier = Modifier.fillMaxWidth()) { AppIcon(AppIcons.Add, null); Spacer(Modifier.width(8.dp)); Text("Log an AFT") }
     }
     Panel("LATEST BODY MEASUREMENTS") {
         body.firstOrNull()?.let { r ->
@@ -307,7 +318,6 @@ private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgres
             Status(if (r.meetsThreshold) "Below 0.55 threshold" else "At or above 0.55 threshold", r.meetsThreshold)
             if (body.size > 1) Text("${decimal(r.ratio - body[1].ratio, 3)} ratio change from previous entry")
         } ?: Text("Log height and waist to start your trend.")
-        SecondaryButton(onClick = newBody, modifier = Modifier.fillMaxWidth()) { AppIcon(AppIcons.Add, null); Spacer(Modifier.width(8.dp)); Text("Log measurements") }
     }
     TextButton(onClick = achievements, modifier = Modifier.fillMaxWidth()) {
         AppIcon(AppIcons.EmojiEvents, null); Spacer(Modifier.width(8.dp)); Text("Achievements · ${badges.count { it.earned }} / ${badges.size}")
@@ -315,6 +325,15 @@ private fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgres
     TrainingLibraryEntry(trainingLibrary)
     TrendsPanel(data, table)
     BackupHealthPanel(data, export, compact = true)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OverviewEntryActions(fitness: () -> Unit, body: () -> Unit, busy: Boolean) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PrimaryButton(onClick = fitness, enabled = !busy) { AppIcon(AppIcons.Add, null); Spacer(Modifier.width(8.dp)); Text("Log an AFT") }
+        SecondaryButton(onClick = body, enabled = !busy, modifier = Modifier.align(Alignment.CenterVertically)) { Text("Log measurements") }
+    }
 }
 
 @Composable
@@ -445,7 +464,7 @@ internal fun StandardPicker(standard: Standard, change: (Standard) -> Unit, enab
 }
 
 @Composable
-private fun FitnessForm(profile: Profile, existing: FitnessRecord?, table: ScoreTable, busy: Boolean, save: (FitnessRecord) -> Unit) {
+private fun FitnessForm(profile: Profile, existing: FitnessRecord?, table: ScoreTable, busy: Boolean, save: (FitnessRecord) -> Unit, dirtyChanged: (Boolean) -> Unit) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: LocalDate.now().toString()) }
     var age by rememberSaveable { mutableStateOf((existing?.age ?: profile.age).toString()) }
     var standard by rememberSaveable { mutableStateOf(existing?.standard ?: profile.standard) }
@@ -453,6 +472,7 @@ private fun FitnessForm(profile: Profile, existing: FitnessRecord?, table: Score
     var notes by rememberSaveable { mutableStateOf(existing?.notes.orEmpty()) }
     var eventType by rememberSaveable { mutableStateOf(existing?.eventType ?: EventType.PRACTICE) }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    ReportEntryChanges(listOf(date, age, standard.name, eventType.name, notes) + values, dirtyChanged)
     val parsed = Event.entries.mapIndexed { i, e -> if (e.timed) parseTime(values[i]) else values[i].toIntOrNull()?.takeIf { it in 0..1000 } }
     val ageNumber = age.toIntOrNull()?.takeIf { it in 17..120 }
     val valid = validDate(date) && ageNumber != null && parsed.all { it != null }
@@ -487,7 +507,7 @@ internal fun NotesInput(value: String, change: (String) -> Unit, enabled: Boolea
 }
 
 @Composable
-private fun BodyForm(profile: Profile, existing: BodyRecord?, busy: Boolean, save: (BodyRecord) -> Unit) {
+private fun BodyForm(profile: Profile, existing: BodyRecord?, busy: Boolean, save: (BodyRecord) -> Unit, dirtyChanged: (Boolean) -> Unit) {
     // Units are fixed for an entry; changing profile preferences cannot reinterpret saved measurements.
     val metric = profile.metric
     val lengthFactor = if (metric) 2.54 else 1.0
@@ -504,6 +524,7 @@ private fun BodyForm(profile: Profile, existing: BodyRecord?, busy: Boolean, sav
     var notes by rememberSaveable { mutableStateOf(existing?.notes.orEmpty()) }
     var eventType by rememberSaveable { mutableStateOf(existing?.eventType ?: EventType.PRACTICE) }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    ReportEntryChanges(listOf(date, height, waist, weight, fat, notes, eventType.name), dirtyChanged)
     val h = (if (existing != null && height == initialHeight) existing.heightInches else height.toDoubleOrNull()?.div(lengthFactor))?.takeIf { it in 36.0..100.0 }
     val w = (if (existing != null && waist == initialWaist) existing.waistInches else waist.toDoubleOrNull()?.div(lengthFactor))?.takeIf { it in 10.0..100.0 }
     val mass = (if (existing != null && weight == initialWeight) existing.weightPounds else weight.toDoubleOrNull()?.div(weightFactor))?.takeIf { it in 40.0..1000.0 }

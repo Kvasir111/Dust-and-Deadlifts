@@ -42,7 +42,7 @@ internal fun MonkeBanner(section: MonkeSection, compact: Boolean = false) {
             MonkeArt(section.art, 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(section.label, style = MaterialTheme.typography.labelSmall)
-                Text(section.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                Text(section.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             }
         } else Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {

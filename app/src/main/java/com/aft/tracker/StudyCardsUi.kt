@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ColumnScope.StudyCardsContent(personal: PersonalTools, busy: Boolean, change: (PersonalChange) -> Unit, openSource: (PdfStudyLink) -> Unit) {
+internal fun ColumnScope.StudyCardsContent(personal: PersonalTools, busy: Boolean, change: (PersonalChange) -> Unit, openSource: (PdfStudyLink) -> Unit, reviewDue: Boolean = false, reviewHandled: () -> Unit = {}) {
     var deckId by rememberSaveable { mutableStateOf<String?>(null) }
     var review by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -33,6 +33,14 @@ internal fun ColumnScope.StudyCardsContent(personal: PersonalTools, busy: Boolea
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(30_000) } }
     val selectedDeck = personal.decks.find { it.id == deckId }
     LaunchedEffect(personal.decks) { if (deckId != null && selectedDeck == null) deckId = null }
+    LaunchedEffect(reviewDue) {
+        if (reviewDue) {
+            deckId = null
+            review = true
+            now = System.currentTimeMillis()
+            reviewHandled()
+        }
+    }
     val due = personal.dueCards(now, selectedDeck?.id)
     val current = due.firstOrNull()
     var revealed by rememberSaveable(current?.id, current?.question, current?.answer, review) { mutableStateOf(false) }
@@ -56,7 +64,7 @@ internal fun ColumnScope.StudyCardsContent(personal: PersonalTools, busy: Boolea
             PrimaryButton(onClick = { addCard = true }, enabled = !busy && personal.cards.size < 1000, modifier = Modifier.testTag("study.add")) { Text("Add card") }
             var actions by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { actions = true }, enabled = !busy, modifier = Modifier.testTag("study.deck.actions")) { AppIcon(AppIcons.Settings, "Deck actions") }
+                TextButton(onClick = { actions = true }, enabled = !busy, modifier = Modifier.testTag("study.deck.actions")) { Text("Manage deck") }
                 DropdownMenu(actions, { actions = false }) {
                     DropdownMenuItem(text = { Text(if (selectedDeck == null) "New deck" else "Rename deck") },
                         enabled = selectedDeck != null || personal.decks.size < 100, modifier = Modifier.testTag("study.deck.edit"),
@@ -73,7 +81,7 @@ internal fun ColumnScope.StudyCardsContent(personal: PersonalTools, busy: Boolea
             val next = personal.cards.filter { selectedDeck == null || it.deckId == selectedDeck.id }.mapNotNull { it.progress?.dueAt }.minOrNull()
             Text(next?.let { "Next review: ${studyReviewDate(it)}" } ?: "Add a card to begin.")
         } else {
-            Panel("${due.size} CARDS DUE", featured = true) {
+            Panel("${due.size} ${if (due.size == 1) "card" else "cards"} due", featured = true) {
                 Text(current.question, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("study.question"))
                 if (revealed) SelectionContainer { Text(current.answer, modifier = Modifier.testTag("study.answer")) }
                 PrimaryButton(onClick = { revealed = !revealed }, modifier = Modifier.testTag("study.reveal")) { Text(if (revealed) "Hide answer" else "Reveal answer") }

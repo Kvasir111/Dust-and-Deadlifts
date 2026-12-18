@@ -24,6 +24,18 @@ internal fun ReadinessPanel(data: AppData, table: ScoreTable, busy: Boolean, sav
         Text("$met / 3 targets met", style = MaterialTheme.typography.titleLargeEmphasized)
         Text("${data.training.course.name} · ${data.training.readinessDays} days · ${if (data.training.readinessIncludePractice) "practice included" else "record only"}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LinearProgressIndicator(progress = { met / 3f }, modifier = Modifier.fillMaxWidth())
+        items.forEach { item ->
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(item.title, style = MaterialTheme.typography.bodyMedium)
+                Text(item.status.label, style = MaterialTheme.typography.labelLarge, color = if (item.status == ReadinessStatus.MET) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Details("Readiness details") {
+            items.forEach { item ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ReadinessRow(item)
+            }
+        }
         Details("Readiness options & rules") {
             Box {
                 TextButton(onClick = { windowMenu = true }, enabled = !busy) { Text("Recent: ${data.training.readinessDays} days", modifier = Modifier.weight(1f, fill = false)); AppIcon(AppIcons.ArrowDropDown, null) }
@@ -41,10 +53,6 @@ internal fun ReadinessPanel(data: AppData, table: ScoreTable, busy: Boolean, sav
             Text("Latest event dates, not personal bests. Results up to ${data.training.readinessDays} days old count. Unspecified session types are excluded; edit an entry to label it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Compared with your current course settings. This is a training check, not official qualification. Body measurements remain in their own overview section.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = requirements, enabled = !busy) { Text("Edit requirements & goals") }
-        }
-        items.forEach { item ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ReadinessRow(item)
         }
     }
 }

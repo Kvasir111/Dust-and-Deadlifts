@@ -76,6 +76,7 @@ class WocsStudyFlowTest {
             repo.appearance(AppearanceMode.DARK)
             rule.waitUntil(10_000) { repo.state.value.data.profile.appearance == AppearanceMode.DARK && !repo.state.value.busy }
             rule.onNodeWithTag("navigation.MANUAL").performClick()
+            rule.onNodeWithTag("manual.group.STUDY").performScrollTo().performClick()
             rule.onNodeWithTag("manual.section.WOCS").performScrollTo().performClick()
             rule.onNodeWithTag("wocs.sops").performScrollTo().performClick()
             capture("sop-shelf-dark")
@@ -200,6 +201,7 @@ class WocsStudyFlowTest {
         repo.wocs { it.copy(recall = emptyMap()) }
         rule.waitUntil(10_000) { repo.state.value.data.manual.wocs.recall.isEmpty() }
         rule.onNodeWithTag("navigation.MANUAL").performClick()
+        rule.onNodeWithTag("manual.group.STUDY").performScrollTo().performClick()
         rule.onNodeWithTag("manual.section.WOCS").performScrollTo().performClick()
         rule.onNodeWithTag("wocs.spaced").performScrollTo().performClick()
         rule.onNodeWithTag("wocs.due").assertTextEquals("6 of 6 sentences due")
@@ -243,6 +245,7 @@ class WocsStudyFlowTest {
         rule.waitUntil(10_000) { !repo.state.value.loading }
         val original = repo.state.value.data
         rule.onNodeWithTag("navigation.MANUAL").performClick()
+        rule.onNodeWithTag("manual.group.STUDY").performScrollTo().performClick()
         rule.onNodeWithTag("manual.section.WOCS").performScrollTo().performClick()
         WocsStudy.definition.forEachIndexed { index, text -> rule.onNodeWithTag("wocs.paragraph.$index").assertTextEquals(text) }
         capture("read-dark")
@@ -279,6 +282,7 @@ class WocsStudyFlowTest {
         tap("Start over")
         rule.onNodeWithTag("wocs.progress").assertTextEquals("Sentence 1 of 6")
         rule.onNodeWithTag("wocs.answer").assertDoesNotExist()
+        tap("References")
         tap("Guides")
         rule.onNodeWithTag("manual.search").performTextReplacement("unified land operations")
         rule.runOnUiThread {
@@ -292,6 +296,7 @@ class WocsStudyFlowTest {
         rule.onNodeWithTag("manual.guide.${WocsStudy.GUIDE_ID}").performClick()
         rule.onNodeWithTag("wocs.paragraph.0").assertTextEquals(WocsStudy.definition[0])
         tap("Back to guides")
+        rule.onNodeWithTag("manual.group.STUDY").performScrollTo().performClick()
         rule.onNodeWithTag("manual.section.WOCS").performScrollTo().performClick()
         repo.appearance(AppearanceMode.LIGHT)
         rule.waitUntil(10_000) { repo.state.value.data.profile.appearance == AppearanceMode.LIGHT && !repo.state.value.busy }

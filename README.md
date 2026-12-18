@@ -36,9 +36,9 @@ This is a personal training aid. Confirm your current course requirements and of
 
 ## Find your next training block
 
-Open **Manual** in the main navigation, or the **Monke Field Manual** shortcut on Overview. The library keeps brief summaries available offline; full programs open in your browser. Settings is available from the gear in the top bar.
+Open **Manual** in the main navigation, or the **Monke Field Manual** shortcut on Overview. The library keeps brief summaries available offline; full programs open in your browser. The Manual groups destinations under **References**, **Study** and **Tools**; study cards with due reviews also get a **Continue studying** shortcut. General training notes live in Tools, while SOP page notes live in Study cards. Settings is available from the gear in the top bar.
 
-Use **Guides** for quick references, **WOCS** for class study material, **Programs** for the curated library, **Pace tools** for mile/km plans, **Checklists** for personal and course preparation, and **Notes** for your own observations. WOCS includes the class-provided warrant officer definition with its exact wording, sentence-by-sentence recall, opening-word hints and hide/reveal controls. The definition is also searchable and bookmarkable from Guides. **SOP references** lets you import personal Barracks and WOC SOP PDFs for offline reading with bottom-mounted page controls, page jump and zoom. On Android 15+, More offers whole-document search and a selectable text view; older phones can open the PDF in another app. Scanned pages need external OCR. Label and revisit SOP page bookmarks, edit/remove their labels, and resume at your last page. Page markers belong to the exact PDF; importing a different document starts fresh markers. The PDFs stay on your device and are separate from fitness backups; course documents are not bundled in the APK. **Spaced recall** schedules the six WO-definition sentences from your self-ratings: Missed, Hesitant or Nailed it. Free practice does not change the schedule. The drill guides include Preparation and Recovery, Conditioning Drills 1–3 and modified CD1, and Military Movement Drills 1–2, with ordered exercise lists and chapter references to [ATP 7-22.02](https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf). Full execution instructions stay at the official source. Save notes explicitly; saved notes, checklist changes and bookmarks are included in JSON backups.
+Use **Guides** for quick references, **WOCS** for class study material, **Programs** for the curated library, **Pace tools** for mile/km plans, **Checklists** for personal and course preparation, and **Training notes** for your own observations. WOCS includes the class-provided warrant officer definition with its exact wording, sentence-by-sentence recall, opening-word hints and hide/reveal controls. The definition is also searchable and bookmarkable from Guides. **SOP references** lets you import personal Barracks and WOC SOP PDFs for offline reading with bottom-mounted page controls, page jump and zoom. On Android 15+, More offers whole-document search and a selectable text view; older phones can open the PDF in another app. Scanned pages need external OCR. Label and revisit SOP page bookmarks, edit/remove their labels, and resume at your last page. Page markers belong to the exact PDF; importing a different document starts fresh markers. The PDFs stay on your device and are separate from fitness backups; course documents are not bundled in the APK. **Spaced recall** schedules the six WO-definition sentences from your self-ratings: Missed, Hesitant or Nailed it. Free practice does not change the schedule. The drill guides include Preparation and Recovery, Conditioning Drills 1–3 and modified CD1, and Military Movement Drills 1–2, with ordered exercise lists and chapter references to [ATP 7-22.02](https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf). Full execution instructions stay at the official source. Save notes explicitly; saved notes, checklist changes and bookmarks are included in JSON backups.
 
 | Source | Focus | Access |
 | --- | --- | --- |
@@ -55,8 +55,8 @@ These are curated references, not individualized prescriptions or guarantees. Co
 ## A little monke motivation
 
 <p>
-  <img src="design/preview/cleanup-overview-dark.png" width="230" alt="Monke Evolution overview with progress charts in dark mode">
-  <img src="design/preview/cleanup-ruck-dark.png" width="230" alt="Ruck and Roll tracking screen in dark mode">
+  <img src="design/preview/refined-overview-light.png" width="230" alt="Monke Evolution overview with quick logging and compact readiness in light mode">
+  <img src="design/preview/refined-ruck-light.png" width="230" alt="Ruck and Roll setup summary with Start action in light mode">
   <img src="design/preview/cleanup-achievements-dark.png" width="230" alt="Primate Honors achievement collection in dark mode">
 </p>
 
@@ -89,13 +89,15 @@ GPS tracking continues with the screen off using an active-workout notification.
 
 ## Personal progress and study tools
 
-Overview keeps readiness and logging ahead of the charts, with a compact monkey banner and countdown. Set optional named dates in **Settings → Requirements & goals**. Overview shows the nearest upcoming target, with other targets expandable; without saved dates, the countdown is hidden. Edit or remove targets whenever your plans change.
+Overview puts logging first, followed by a compact readiness summary with expandable evidence and rules. The monkey banner, optional countdown and charts remain available. Set optional named dates in **Settings → Requirements & goals**. Overview shows the nearest upcoming target, with other targets expandable; without saved dates, the countdown is hidden. Edit or remove targets whenever your plans change.
 
 **Monke Focus** highlights AFT events below passing thresholds, then your personal event goal (80 points by default). It uses your current profile age/standard and course Combat setting for planning, with direct links to practice and training references. It never turns individual practice into a qualifying full AFT. **Milestone comparisons** inside the existing trend panel show first/latest/best results and 30/90-day changes using its metric and session filters. Body measurements and ruck duration/load/distance show a range rather than a better/worse ranking.
 
-**Manual → Study cards** holds custom decks, editable questions/answers and due reviews. Use **Deck actions** to manage decks and **Card actions** to edit or delete cards. Reviews use the same Missed/Hesitant/Nailed it schedule as WO-definition recall. In either SOP reader, use **More → Add study card / Add page note** to link personal study material to that exact PDF page. Links reconnect after importing the identical PDF on another device; a missing or replaced PDF gets an explanation. Notes/cards are backed up; PDF files remain separate.
+**Manual → Study → Study cards** holds custom decks, editable questions/answers and due reviews. Use **Manage deck** to manage decks and **Card actions** to edit or delete cards. Reviews use the same Missed/Hesitant/Nailed it schedule as WO-definition recall. In either SOP reader, use **More → Add study card / Add page note** to link personal study material to that exact PDF page. Links reconnect after importing the identical PDF on another device; a missing or replaced PDF gets an explanation. Notes/cards are backed up; PDF files remain separate.
 
 **Backup health** on Overview (expand **Backup details** for export) and in Data & backups shows whether saved content matches the last successful JSON export. It includes study-only changes, but cannot verify that the external backup file still exists. Older backup dates show unknown freshness until a new export.
+
+AFT, event-practice and measurement entries ask before discarding unsaved changes. Untouched forms close directly. Ruck tracking opens with a setup summary and Start action; expand **Edit ruck setup** to change the plan. Invalid plans reveal their fields for correction.
 
 ## Updates
 

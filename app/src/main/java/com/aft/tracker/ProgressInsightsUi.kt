@@ -97,6 +97,11 @@ internal fun AftFocusPanel(data: AppData, table: ScoreTable, change: (PersonalCh
     val standard = if (data.training.course.combatAft) Standard.COMBAT else data.profile.standard
     Panel("MONKE FOCUS") {
         Text(points.firstOrNull()?.let { "${it.event.label} · ${it.points} / 100" } ?: "Log an AFT or event practice to find your next focus.", style = MaterialTheme.typography.titleMedium)
+        points.firstOrNull()?.let { focus ->
+            val threshold = if (focus.points < 60) focus.passingResult else focus.goalResult
+            threshold?.let { Text(eventChange(focus.event, focus.result, it), style = MaterialTheme.typography.bodyLarge) }
+            TextButton(onClick = { practice(focus.event) }, modifier = Modifier.testTag("focus.practice.next")) { Text("Practice ${focus.event.label}") }
+        }
         Details("AFT weak points & goals") {
             Text("${standard.label} · age ${data.profile.age}", style = MaterialTheme.typography.labelLarge)
             Details("Event goal · ${data.personal.eventGoal} points") {

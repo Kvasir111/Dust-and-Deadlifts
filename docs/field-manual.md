@@ -2,6 +2,14 @@
 
 The Manual is a primary navigation destination. It groups original offline summaries and practical tools; publisher programs and full official instructions open in the browser. No page visits include fitness records or note contents.
 
+## Navigation
+
+- **References:** Guides and Programs, retaining search and bookmark filters.
+- **Study:** Study cards and WOCS (including imported SOPs). References shows Continue studying when custom cards are due.
+- **Tools:** Pace tools, Checklists and Training notes. SOP-linked page notes remain in Study cards; the training-notes page explains the distinction.
+
+Each section keeps its existing saved state and stable test tag. Manage deck is a labeled action; review counts use singular/plural wording. Functional questions and results use the standard UI face, while page and section identity keeps Gimme Danger.
+
 ## Content and sources
 
 Guide references were checked December 10, 2026. The in-app date belongs to the bundled guide content, not a live policy check. Official references and general training summaries have distinct labels; personal course requirements and notes are separate.
@@ -67,7 +75,7 @@ Private source-document smoke check on December 12, 2026: native search and resu
 
 ## Custom study decks and SOP source links
 
-Manual → Study cards provides personal decks with question/answer editing, search, due reviews and a read-only browse mode. New cards can create a deck in the editor. Deck/card deletion is confirmed; content edits reset that card's schedule. The existing WO-definition study stays separate and keeps its exact wording. Reviews use the same intervals as the definition's spaced recall. Limits: 100 decks, 1,000 cards, 1,000 question characters and 5,000 answer characters. Browse lists initially show 25 cards, with a Show more action.
+Manual → Study → Study cards provides personal decks with question/answer editing, search, due reviews and a read-only browse mode. New cards can create a deck in the editor. Deck/card deletion is confirmed; content edits reset that card's schedule. The existing WO-definition study stays separate and keeps its exact wording. Reviews use the same intervals as the definition's spaced recall. Limits: 100 decks, 1,000 cards, 1,000 question characters and 5,000 answer characters. Browse lists initially show 25 cards, with a Show more action.
 
 Both SOP readers offer Add study card, Add page note and Page notes in More, available on Android 8+ regardless of native text-extraction support. Cards and notes link to the current PDF page and exact document fingerprint. Study cards exposes source links and a Page notes list for reopening/editing/deleting notes. Opening a source verifies identity and bounds; a replaced/missing PDF never silently opens an unrelated page. Reimport the identical original PDF to reconnect after restoration. Notes are limited to 500 entries of 5,000 characters. Neither notes nor source links copy the PDF into a backup or distributable asset.
 

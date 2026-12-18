@@ -24,3 +24,10 @@ internal fun Details(label: String, stateKey: Any = label, content: @Composable 
         if (expanded) Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
+
+/** Save the opening values alongside the editable values across Activity recreation. */
+@Composable
+internal fun ReportEntryChanges(values: List<String>, changed: (Boolean) -> Unit) {
+    val baseline = rememberSaveable { values.toList() }
+    SideEffect { changed(values != baseline) }
+}

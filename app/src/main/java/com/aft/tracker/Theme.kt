@@ -68,11 +68,11 @@ private val TrackerTypography = Typography().let { base ->
         headlineLarge = base.headlineLarge.brandHeading(),
         headlineMedium = base.headlineMedium.brandHeading().copy(letterSpacing = 0.sp),
         headlineSmall = base.headlineSmall.brandHeading(),
-        titleLarge = base.titleLarge.brandHeading(),
+        titleLarge = base.titleLarge,
         headlineLargeEmphasized = base.headlineLargeEmphasized.brandHeading(),
         headlineMediumEmphasized = base.headlineMediumEmphasized.brandHeading(),
         headlineSmallEmphasized = base.headlineSmallEmphasized.brandHeading(),
-        titleLargeEmphasized = base.titleLargeEmphasized.brandHeading(),
+        titleLargeEmphasized = base.titleLargeEmphasized,
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold),
         labelSmall = base.labelSmall.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 18.sp, letterSpacing = 1.sp)
