@@ -32,7 +32,8 @@ enum class AppearanceMode(val label: String, val description: String) {
     }
 }
 
-data class Profile(val age: Int = 25, val standard: Standard = Standard.GENERAL_MALE, val metric: Boolean = false, val appearance: AppearanceMode = AppearanceMode.AUTOMATIC)
+data class Profile(val age: Int = 25, val standard: Standard = Standard.GENERAL_MALE, val metric: Boolean = false, val appearance: AppearanceMode = AppearanceMode.AUTOMATIC,
+    val dateStyle: DateStyle = DateStyle.ISO)
 
 data class FitnessRecord(
     val id: String = UUID.randomUUID().toString(),

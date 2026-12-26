@@ -16,11 +16,12 @@ class RecordManagementFlowTest {
     private fun waitFor(label: String) = rule.waitUntil(10_000) { rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(label: String) {
         rule.waitUntil(15_000) { rule.onAllNodesWithTag("app.snackbar").fetchSemanticsNodes().isEmpty() }
+        rule.reveal(label)
         val node = rule.onNodeWithText(label)
         if (!node.isDisplayed()) node.performScrollTo()
         node.performClick()
     }
-    private fun fill(label: String, value: String) { rule.onNodeWithTag("input.$label").performScrollTo().performTextReplacement(value) }
+    private fun fill(label: String, value: String) { rule.onNodeWithTag("input.$label").performScrollTo().performTextReplacement(value); rule.closeKeyboard(rule.activity) }
 
     private fun screenshot(name: String) {
         rule.waitForIdle()

@@ -42,6 +42,8 @@ class ProgressInsightsTest {
     @Test fun `gaps respect lower better run and longer better plank`() {
         assertEquals("Cut 0:20", eventChange(Event.RUN, 920, 900))
         assertEquals("Add 0:20", eventChange(Event.PLK, 100, 120))
+        assertEquals("Add 1 rep", eventChange(Event.HRP, 14, 15))
+        assertEquals("Add 10 lb", eventChange(Event.MDL, 250, 260))
         assertEquals("Target met", eventChange(Event.MDL, 250, 200))
     }
     private fun point(id: String, date: String, value: Double) = TrendPoint(id, LocalDate.parse(date).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), value, "Test")

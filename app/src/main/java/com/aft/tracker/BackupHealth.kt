@@ -6,8 +6,9 @@ import java.security.MessageDigest
 
 /** Canonical keys keep the digest independent of JSONObject/map iteration order across devices. */
 internal fun backupFingerprint(data: AppData): String {
-    val normalized = data.copy(training = data.training.copy(lastBackupAt = null, lastBackupFingerprint = null),
-        achievementPreferences = data.achievementPreferences.copy(firstBackupAt = null))
+    val normalized = data.copy(activeRuck = null, training = data.training.copy(lastBackupAt = null, lastBackupFingerprint = null),
+        // Which celebrations were shown is bookkeeping; the first backup itself unlocks one.
+        achievementPreferences = data.achievementPreferences.copy(firstBackupAt = null, initialized = false, seenIds = emptySet()))
     fun canonical(value: Any): String = when (value) {
         is JSONObject -> value.keys().asSequence().sorted().joinToString(",", "{", "}") { JSONObject.quote(it) + ":" + canonical(value.get(it)) }
         is JSONArray -> (0 until value.length()).joinToString(",", "[", "]") { canonical(value.get(it)) }

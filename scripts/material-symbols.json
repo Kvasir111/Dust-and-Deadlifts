@@ -27,6 +27,12 @@
       "mirrored": true
     },
     {
+      "name": "CalendarMonth",
+      "symbol": "calendar_month",
+      "filled": false,
+      "mirrored": false
+    },
+    {
       "name": "Celebration",
       "symbol": "celebration",
       "filled": false,

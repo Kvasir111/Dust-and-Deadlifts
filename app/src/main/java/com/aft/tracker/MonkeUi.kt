@@ -34,15 +34,15 @@ internal fun MonkeArt(@DrawableRes art: Int = R.drawable.ic_launcher_mascot, siz
 }
 
 @Composable
-internal fun MonkeBanner(section: MonkeSection, compact: Boolean = false) {
+internal fun MonkeBanner(section: MonkeSection, compact: Boolean = false, label: String = section.label) {
     val shortWindow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 500.dp
     Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
         if (compact || shortWindow || LocalDensity.current.fontScale > 1.3f) Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             MonkeArt(section.art, 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(section.label, style = MaterialTheme.typography.labelSmall)
-                Text(section.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                Text(label, style = MaterialTheme.typography.labelSmall)
+                WholeWordText(section.title, MaterialTheme.typography.headlineSmall, Modifier.semantics { heading() })
             }
         } else Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -51,13 +51,13 @@ internal fun MonkeBanner(section: MonkeSection, compact: Boolean = false) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             MonkeArt(section.art, 64.dp)
-                            Text(section.label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                            Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                         }
                         MonkeTitle(section.title)
                     }
                 } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(section.label, style = MaterialTheme.typography.labelSmall)
+                        Text(label, style = MaterialTheme.typography.labelSmall)
                         MonkeTitle(section.title)
                     }
                     MonkeArt(section.art, 88.dp)

@@ -27,6 +27,11 @@ class WocsStudyFlowTest {
     }
 
     private fun assertNavigationBelowDocument() {
+        // Closing a dialog can leave the on-screen keyboard sliding away; a real misplacement still fails below.
+        runCatching { rule.waitUntil(5_000) {
+            val bottoms = listOf("sop.reader", "sop.navigation").map { rule.onAllNodesWithTag(it).fetchSemanticsNodes().singleOrNull()?.boundsInRoot?.bottom }
+            bottoms.all { it != null } && kotlin.math.abs(bottoms[0]!! - bottoms[1]!!) <= 1f
+        } }
         val reader = rule.onNodeWithTag("sop.reader").fetchSemanticsNode().boundsInRoot
         val document = rule.onNodeWithTag("sop.document").fetchSemanticsNode().boundsInRoot
         val navigation = rule.onNodeWithTag("sop.navigation").fetchSemanticsNode().boundsInRoot
@@ -89,10 +94,12 @@ class WocsStudyFlowTest {
             rule.waitUntil(10_000) { rule.onAllNodesWithTag("sop.image").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("sop.page").assertTextEquals("PDF page 2 of 3")
             rule.onNodeWithTag("sop.bookmark").performClick()
+            rule.waitUntil(5_000) { rule.onAllNodesWithTag("sop.bookmark.label").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("sop.bookmark.label").performTextReplacement("Locker layout")
             rule.onNodeWithTag("sop.bookmark.save").performClick()
             rule.waitUntil(10_000) { repo.state.value.data.manual.wocs.documents[sop.name]?.bookmarks == listOf(SopBookmark(1, "Locker layout")) }
             rule.onNodeWithTag("sop.bookmark").performClick()
+            rule.waitUntil(5_000) { rule.onAllNodesWithTag("sop.bookmark.label").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("sop.bookmark.label").performTextReplacement("Inspection layout")
             rule.onNodeWithTag("sop.bookmark.save").performClick()
             rule.waitUntil(10_000) { repo.state.value.data.manual.wocs.documents[sop.name]?.bookmarks == listOf(SopBookmark(1, "Inspection layout")) }

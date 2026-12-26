@@ -37,13 +37,13 @@ internal fun TargetCountdown(personal: PersonalTools, busy: Boolean, change: (Pe
                 style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Monospace)
             Column {
                 Text(next.name, style = MaterialTheme.typography.titleMedium)
-                Text(next.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(shownDate(next.date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (ordered.size > 1) Details("Other targets · ${ordered.size - 1}") {
             ordered.filterNot { it.id == next.id }.forEach { target ->
                 val remaining = target.daysRemaining(today)
-                Text("${target.name} · ${target.date} · ${if (remaining > 0) "$remaining days" else if (remaining == 0L) "today" else "${-remaining} days ago"}")
+                Text("${target.name} · ${shownDate(target.date)} · ${if (remaining > 0) "$remaining days" else if (remaining == 0L) "today" else "${-remaining} days ago"}")
             }
         }
         TargetDatesSettings(personal, busy, change)
@@ -66,7 +66,7 @@ internal fun TargetDatesSettings(personal: PersonalTools, busy: Boolean, change:
         Text("Optional milestones for any course, test or personal goal. Only saved targets appear on Overview.")
         personal.targets.sortedBy { it.date }.forEach { target ->
             Text(target.name, style = MaterialTheme.typography.titleMedium)
-            Text(target.date)
+            Text(shownDate(target.date))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { id = target.id; name = target.name; date = target.date; editing = true },
                     modifier = Modifier.testTag("target.edit.${target.id}").semantics { contentDescription = "Edit target ${target.name}" }) { Text("Edit") }
@@ -78,7 +78,7 @@ internal fun TargetDatesSettings(personal: PersonalTools, busy: Boolean, change:
     }
     if (editing) ToolDialog(if (id == null) "New target" else "Edit target", { editing = false }) {
         OutlinedTextField(name, { if (it.length <= 80) name = it }, label = { Text("Target name") }, modifier = Modifier.fillMaxWidth().testTag("target.name"))
-        OutlinedTextField(date, { if (it.length <= 10) date = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("target.date"))
+        DateInput("Target date", date, { date = it }, allowFuture = true, tag = "target.date")
         val valid = name.isNotBlank() && runCatching { LocalDate.parse(date).year in 1900..9999 }.getOrDefault(false)
         PrimaryButton(onClick = {
             val target = TargetDate(name.trim(), date, id ?: java.util.UUID.randomUUID().toString())
@@ -121,7 +121,7 @@ internal fun AftFocusPanel(data: AppData, table: ScoreTable, change: (PersonalCh
             points.forEach { row ->
                 HorizontalDivider()
                 Text("${row.event.label} · ${row.points} / 100", style = MaterialTheme.typography.titleMedium)
-                Text("${eventResult(row.event, row.result)} · ${row.date} · ${row.source}")
+                Text("${eventResult(row.event, row.result)} · ${shownDate(row.date)} · ${row.source}")
                 val ageDays = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(row.date), LocalDate.now())
                 if (ageDays > data.training.readinessDays) Text("Older than your ${data.training.readinessDays}-day readiness window", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 row.passingResult?.let { Text("Pass: ${eventResult(row.event, it)} · ${eventChange(row.event, row.result, it)}") }
@@ -144,14 +144,14 @@ internal fun MilestoneSummary(points: List<TrendPoint>, category: TrendCategory,
     val comparison = milestoneComparison(points, direction) ?: return
     Details("Milestone comparisons", "${category.name}.${metric.key}") {
         listOf("First" to comparison.first, "Latest" to comparison.latest, "Best" to comparison.best).forEach { (label, point) ->
-            point?.let { Text("$label: ${metric.format(it.value)} ${metric.unit} · ${trendDate(it.timestamp)}") }
+            point?.let { Text("$label: ${metric.format(it.value)} ${metric.unit} · ${shownDate(it.timestamp)}") }
         }
         if (direction == MilestoneDirection.NEUTRAL) Text("Range: ${metric.format(points.minOf { it.value })}–${metric.format(points.maxOf { it.value })} ${metric.unit}. These measurements are not ranked as better or worse.")
         listOf(30 to comparison.baseline30, 90 to comparison.baseline90).forEach { (days, base) ->
             if (base == null) Text("$days-day change: no earlier comparison available")
             else {
                 val difference = comparison.latest.value - base.value
-                Text("$days-day change: ${if (difference > 0) "+" else if (difference < 0) "−" else ""}${metric.format(kotlin.math.abs(difference))} ${metric.unit} · baseline ${trendDate(base.timestamp)}")
+                Text("$days-day change: ${if (difference > 0) "+" else if (difference < 0) "−" else ""}${metric.format(kotlin.math.abs(difference))} ${metric.unit} · baseline ${shownDate(base.timestamp)}")
             }
         }
         Text("Uses the selected metric and session filter. 30/90-day baselines use the last entry on or before that date; dates and scoring context remain visible in recorded values.", style = MaterialTheme.typography.bodySmall)

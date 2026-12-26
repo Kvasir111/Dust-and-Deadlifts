@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/ic_launcher_mascot.png" width="140" alt="Trail Veteran, the night-vision monkey mascot">
+  <img src="design/branding/mascots/ic_launcher_mascot.png" width="140" alt="Trail Veteran, the night-vision monkey mascot">
 </p>
 
 # Dust & Deadlifts
 
-Your training log for AFTs, rucks, four-mile runs and body composition. Built for personal tracking through WOCS and beyond, with a phosphor-green theme and a little monke motivation.
+Your training log for AFTs, rucks, two- and four-mile runs and body composition. Built for personal tracking through WOCS and beyond, with a phosphor-green theme and a little monke motivation.
 
 **[Download the latest APK](https://github.com/Kvasir111/Dust-and-Deadlifts/releases/latest)** · Android 8.0 or newer · No account required
 
@@ -21,14 +21,16 @@ Choose the APK in Assets; the source-code archives are for development. The app 
 | Feature | What you can do |
 | --- | --- |
 | **Army Fitness Test** | Log all five events, calculate General or Combat scores, and edit previous tests. Each record keeps its age and scoring standard. Log individual event practice separately, with event scores and its own progress charts. |
+| **Test day** | Walk through all five events with a push-up counter, two-minute clock, stopwatches and rest countdowns, then review and save the result as an AFT. |
+| **What-if** | Change event results to see the total and whether it passes, and which event gives the most points for about 5% improvement. |
 | **Body composition** | Track height, waist, waist-to-height ratio, optional weight and separately measured body fat. Use imperial or metric measurements. |
 | **Rucks** | Track time and distance with GPS or enter a completed session manually. Record load, terrain and notes; set distance, pace or finish-time goals. |
-| **Four-mile runs** | Start a timed GPS run or enter a previous result, with a configurable target time. |
+| **Two- and four-mile runs** | Start a timed GPS run or enter a previous result, with a configurable target time. A finished two-mile run is also saved as AFT event practice. |
 | **Am I ready?** | Compare your latest AFT, four-mile run and ruck against current course targets. Default to record events within 90 days; adjust the window or include practice. |
 | **Progress** | See longitudinal charts and history across all four activities. Save both practice sessions and record events, and filter charts by session type. |
 | **Achievements** | Earn 38 milestones for passing tests, faster times, distance and consistency. Celebrations are optional. |
 | **Monke Field Manual** | Read offline AFT, ruck and training guides, including Army Preparation and Recovery Drill references. Browse training programs; search and bookmark guides/programs; plan pace and splits; keep editable checklists and personal notes. |
-| **Settings & backups** | Choose light, dark or system appearance; customize requirements and goals; export JSON backups or CSV history. |
+| **Settings & backups** | Choose light, dark or system appearance; choose how dates are shown; customize requirements and goals; back up automatically, or export JSON backups and CSV history. |
 
 Default course targets are **four miles in 40 minutes**, **6.2 miles with at least 48 lb in under 1 hour 45 minutes**, and a **passing AFT**. Customize these for your course and job, including whether Combat AFT standards are required.
 
@@ -79,11 +81,21 @@ Log a full AFT, individual AFT event practice, a completed ruck of at least one 
 
 ## Your records and privacy
 
-Fitness records stay on your device. There are no accounts, ads or analytics, and the app does not upload your workouts or measurements. Optional GitHub update checks use the network; GitHub receives normal connection information such as your IP address.
+Fitness records stay on your device. There are no accounts, ads or analytics, and the app does not upload your workouts or measurements itself. If you choose a cloud app as your backup location, that app syncs the copy to its own service. Optional GitHub update checks use the network; GitHub receives normal connection information such as your IP address.
 
 **Export a JSON backup before uninstalling or moving to another phone.** Android automatic backup is disabled, and uninstalling deletes local records. JSON imports show a preview first. Merge adds history while keeping your profile, settings and existing versions of conflicting records; Replace restores the backup’s records and settings. Duplicate detection uses record IDs, preserving distinct entries with matching values. A local pre-import recovery copy is available in Settings → Data & backups; it does not survive uninstalling. CSV exports are for spreadsheets, not restoration. Exported files contain personal measurements in plain text, so store them somewhere private. Weekly in-app backup reminders are available in Settings. Saved-record deletions offer a temporary Undo action in the confirmation message.
 
-New backups use schema 9 and include Field Manual notes, checklists, bookmarks, SOP page labels/reading positions and spaced-recall progress. Backups from schemas 1–8 remain importable. Older app versions cannot import schema 9. JSON export and import share a 32 MiB limit; an oversized export is rejected before writing to its destination. Individual event practice does not count as a complete AFT or readiness evidence.
+New backups use schema 10 and include Field Manual notes, checklists, bookmarks, SOP page labels/reading positions and spaced-recall progress. Backups from schemas 1–9 remain importable. Older app versions cannot import schema 10. JSON export and import share a 32 MiB limit; an oversized export is rejected before writing to its destination. Individual event practice does not count as a complete AFT or readiness evidence.
+
+### Automatic backup
+
+**Settings → Data & backups → Automatic backup** saves a JSON copy about once a day when something changed. The app has no cloud account of its own; it saves through Android's file picker.
+
+- **Google Drive:** choose a file and pick Drive in the picker. The same file is replaced each time.
+- **Phone storage or a synced folder:** choose a folder. The newest seven automatic copies are kept.
+- **Proton Drive:** Proton's app does not let other apps save files unattended. Use **Share backup** and pick Proton Drive when you want a copy there.
+
+Android decides exactly when the daily job runs. Copies are plain text, and stay where they are if you turn the feature off.
 
 GPS tracking continues with the screen off using an active-workout notification. Distance and pace are estimates, and saved sessions do not include route coordinates.
 
@@ -113,7 +125,7 @@ The app uses native Kotlin and Jetpack Compose. To work on it, open the project 
 scripts/check.sh
 ```
 
-This checks the preview build, JVM tests, lint and validation-script safety tests. The preview APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With an emulator running, use `python3 scripts/test_device.py` for the nine isolated device flows. See the development guide for recovery and reporting details. Use a signed release APK for distribution.
+This checks the preview build, JVM tests, lint and validation-script safety tests. The preview APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With an emulator running, use `python3 scripts/test_device.py` for the ten isolated device flows. See the development guide for recovery and reporting details. Use a signed release APK for distribution.
 
 - [Development guide](docs/development.md): build setup, preview builds, scoring data and tracking behavior.
 - [Release guide](docs/releasing.md): signing, APK packaging, publishing and update checks.

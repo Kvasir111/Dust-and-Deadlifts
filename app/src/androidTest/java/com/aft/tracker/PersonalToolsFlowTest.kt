@@ -29,6 +29,12 @@ class PersonalToolsFlowTest {
         node.performClick()
     }
     private fun tag(tag: String) = rule.onNodeWithTag(tag)
+    private fun pickDate(date: LocalDate) {
+        tag("target.date").performClick()
+        rule.onNodeWithContentDescription("Switch to text input mode").performClick()
+        rule.onNode(hasSetTextAction() and hasText("Date", substring = true)).performTextReplacement(date.format(java.time.format.DateTimeFormatter.ofPattern("MMddyyyy")))
+        rule.onNodeWithText("Use date").performClick()
+    }
     private fun capture(name: String) {
         rule.mainClock.advanceTimeBy(5_000); rule.waitForIdle()
         android.os.SystemClock.sleep(600)
@@ -43,12 +49,12 @@ class PersonalToolsFlowTest {
         tag("settings.open").performClick(); tap("Requirements & goals")
         tag("targets.manage").performScrollTo().performClick(); tag("target.add").performScrollTo().performClick()
         tag("target.name").performTextReplacement("Next AFT")
-        tag("target.date").performTextReplacement(LocalDate.now().plusDays(10).toString())
+        pickDate(LocalDate.now().plusDays(10))
         tag("target.save").performScrollTo().performClick()
         rule.waitUntil(10_000) { repo.state.value.data.personal.targets.size == 1 }
         tag("target.add").performScrollTo().performClick()
         tag("target.name").performTextReplacement("Course start")
-        tag("target.date").performTextReplacement(LocalDate.now().plusDays(20).toString())
+        pickDate(LocalDate.now().plusDays(20))
         tag("target.save").performScrollTo().performClick()
         rule.waitUntil(10_000) { repo.state.value.data.personal.targets.size == 2 }
         val first = repo.state.value.data.personal.targets.first()
@@ -262,12 +268,14 @@ class PersonalToolsFlowTest {
         capture("refined-ruck-light")
         tap("Edit ruck setup")
         rule.onNodeWithTag("input.Distance goal (mi)").performScrollTo().performTextReplacement("")
+        rule.closeKeyboard(rule.activity)
         // Invalid setup must reveal actionable validation and never launch a workout.
         tap("Start ruck")
         rule.onNodeWithTag("input.Distance goal (mi)").assertExists()
         assertNull(repo.state.value.data.activeRuck)
         rule.onNodeWithText("Check the highlighted setup fields below.").assertExists()
         rule.onNodeWithTag("input.Distance goal (mi)").performScrollTo().performTextReplacement("6.2")
+        rule.closeKeyboard(rule.activity)
         tap("Close ruck setup")
         rule.onNodeWithTag("input.Distance goal (mi)").assertDoesNotExist()
         repo.appearance(AppearanceMode.DARK)

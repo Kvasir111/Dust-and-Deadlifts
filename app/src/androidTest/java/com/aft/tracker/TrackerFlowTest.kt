@@ -12,11 +12,13 @@ class TrackerFlowTest {
     private fun fill(label: String, value: String) {
         rule.waitUntil(10_000) { rule.onAllNodesWithTag("input.$label").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("input.$label").performScrollTo().performTextReplacement(value)
+        rule.closeKeyboard(rule.activity)
     }
 
     private fun tap(label: String) {
         // Transient save feedback can overlap the bottom of a scrolled form.
         rule.waitUntil(10_000) { rule.onAllNodesWithTag("app.snackbar").fetchSemanticsNodes().isEmpty() }
+        rule.reveal(label)
         rule.onNodeWithText(label).performScrollTo().performClick()
     }
 

@@ -26,7 +26,12 @@ data class RuckPlan(
 }
 
 const val FOUR_MILE_METERS = 4 * 1609.344
-enum class WorkoutKind { RUCK, FOUR_MILE_RUN }
+const val TWO_MILE_METERS = 2 * 1609.344
+/** Runs are fixed-distance continuous events; rucks set their own distance. Names are stored in backups. */
+enum class WorkoutKind(val label: String, val runMeters: Double? = null) {
+    RUCK("Ruck"), FOUR_MILE_RUN("4-mile run", FOUR_MILE_METERS), TWO_MILE_RUN("2-mile run", TWO_MILE_METERS);
+    val isRun get() = runMeters != null
+}
 enum class RunSource { GPS, MANUAL, EDITED_GPS }
 fun parseRunTime(value: String): Int? {
     if (!Regex("\\d{1,3}:[0-5]\\d").matches(value)) return null
@@ -34,8 +39,8 @@ fun parseRunTime(value: String): Int? {
     return (parts[0] * 60 + parts[1]).takeIf { it in 60..59999 }
 }
 fun validRunDate(value: String) = validDate(value) && runCatching { java.time.LocalDate.parse(value).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() > 0 }.getOrDefault(false)
-fun RuckSession.reachesRunFinish(additionalMeters: Double) = kind == WorkoutKind.FOUR_MILE_RUN && distanceMeters + additionalMeters >= FOUR_MILE_METERS
-fun RuckSession.runComplete() = kind == WorkoutKind.FOUR_MILE_RUN && distanceMeters >= FOUR_MILE_METERS && !interrupted
+fun RuckSession.reachesRunFinish(additionalMeters: Double) = kind.runMeters?.let { distanceMeters + additionalMeters >= it } == true
+fun RuckSession.runComplete() = kind.runMeters?.let { distanceMeters >= it } == true && !interrupted
 fun RuckSession.runMetTarget() = runComplete() && elapsedMillis <= (plan.timeGoalSeconds ?: 2400) * 1000L
 
 data class RuckSession(

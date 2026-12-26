@@ -57,7 +57,7 @@ The workflow then:
 - Creates `Dust-and-Deadlifts-0.7.1.apk` and its `.sha256`, uploads both to a draft and publishes it as the latest stable release.
 - Removes temporary signing files. Signing material is never uploaded as an artifact or included in a dependency cache.
 
-Use a **new** version/tag for each release. Do not push a replacement `v0.6.0` tag to test automation; that release already exists. Ordinary commits, pull requests and manual workflow runs do not publish. In-app update checks continue to use the latest stable release with the expected APK name; existing polling and notification preferences still apply.
+Use a **new** version/tag for each release. Do not push a replacement `v0.6.0` tag to test automation; that release already exists. Ordinary commits, pull requests and manual workflow runs do not publish. Pull requests and pushes to `main` run the separate [checks workflow](../.github/workflows/checks.yml), which builds the preview, tests and lints without signing secrets. In-app update checks continue to use the latest stable release with the expected APK name; existing polling and notification preferences still apply.
 
 ## Failed runs
 

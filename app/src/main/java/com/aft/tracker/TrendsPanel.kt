@@ -60,7 +60,7 @@ internal fun TrendsPanel(data: AppData, table: ScoreTable) {
         } else {
             val point = points[selected]
             Text("${metric.format(point.value)} ${metric.unit}", style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp, lineHeight = 32.sp), fontFamily = FontFamily.Monospace)
-            Text("${trendDate(point.timestamp)} · ${point.detail}", style = MaterialTheme.typography.bodyMedium)
+            Text("${shownDate(point.timestamp)} · ${point.detail}", style = MaterialTheme.typography.bodyMedium)
             Text("Record ${selected + 1} of ${points.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (points.size == 1) Text("First record saved. Add another to see change over time.")
             TrendChart(points, metric, selected) { selectedId = points[it].id }
@@ -76,7 +76,7 @@ internal fun TrendsPanel(data: AppData, table: ScoreTable) {
             TextButton(onClick = { showValues = !showValues }) { Text(if (showValues) "Hide recorded values" else "Show all recorded values") }
             if (showValues) points.forEach { value ->
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text("${trendDate(value.timestamp)} · ${metric.format(value.value)} ${metric.unit}", fontWeight = FontWeight.SemiBold)
+                Text("${shownDate(value.timestamp)} · ${metric.format(value.value)} ${metric.unit}", fontWeight = FontWeight.SemiBold)
                 Text(value.detail, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -112,8 +112,9 @@ private fun TrendChart(points: List<TrendPoint>, metric: TrendMetric, selected: 
                 Text(metric.format((bounds.minimum + bounds.maximum) / 2), style = MaterialTheme.typography.labelSmall)
                 Text(metric.format(bounds.minimum), style = MaterialTheme.typography.labelSmall)
             }
+            val range = "${shownDate(first)} to ${shownDate(points.last().timestamp)}"
             Canvas(Modifier.weight(1f).height(180.dp)
-                .semantics { contentDescription = "${metric.label} chart, ${points.size} records, ${trendDate(first)} to ${trendDate(points.last().timestamp)}. Use Previous record and Next record to inspect values." }
+                .semantics { contentDescription = "${metric.label} chart, ${points.size} records, $range. Use Previous record and Next record to inspect values." }
                 .pointerInput(points) {
                     detectTapGestures { tap ->
                         val pad = 8.dp.toPx()
@@ -143,8 +144,8 @@ private fun TrendChart(points: List<TrendPoint>, metric: TrendMetric, selected: 
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(trendDate(first), style = MaterialTheme.typography.labelSmall)
-            if (points.last().timestamp != first) Text(trendDate(points.last().timestamp), style = MaterialTheme.typography.labelSmall)
+            Text(shownDate(first), style = MaterialTheme.typography.labelSmall)
+            if (points.last().timestamp != first) Text(shownDate(points.last().timestamp), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

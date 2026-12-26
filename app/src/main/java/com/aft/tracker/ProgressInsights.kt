@@ -16,11 +16,11 @@ internal fun aftWeakPoints(data: AppData, table: ScoreTable): List<AftWeakPoint>
             if (fromPractice) practice.date else full!!.date, if (fromPractice) "Individual practice" else "Complete AFT")
     }.sortedWith(compareBy<AftWeakPoint> { it.points >= 60 }.thenBy { it.points }.thenBy { it.event.ordinal })
 }
-internal fun eventResult(event: Event, value: Int) = if (event.timed) formatTime(value) else "$value ${event.unit}"
+internal fun eventResult(event: Event, value: Int) = if (event.timed) formatTime(value) else "$value ${if (event == Event.HRP && value == 1) "rep" else event.unit}"
 internal fun eventChange(event: Event, result: Int, target: Int): String {
     val change = if (event.lowerIsBetter) result - target else target - result
     if (change <= 0) return "Target met"
-    return if (event.lowerIsBetter) "Cut ${formatTime(change)}" else "Add ${if (event.timed) formatTime(change) else "$change ${event.unit}"}"
+    return if (event.lowerIsBetter) "Cut ${formatTime(change)}" else "Add ${eventResult(event, change)}"
 }
 
 internal enum class MilestoneDirection { HIGHER, LOWER, NEUTRAL }

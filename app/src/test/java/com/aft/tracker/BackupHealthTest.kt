@@ -23,6 +23,12 @@ class BackupHealthTest {
         assertNotEquals(backupFingerprint(saved), backupFingerprint(saved.copy(manual = ManualPreferences(notes = "New note"))))
         assertEquals(BackupHealth.CURRENT, backupHealth(saved, backupFingerprint(changed.copy(personal = PersonalTools()))))
     }
+    @Test fun `showing the badge a backup unlocks does not make that backup stale`() {
+        val hash = backupFingerprint(AppData())
+        val saved = AppData(training = AppData().training.copy(lastBackupAt = 123, lastBackupFingerprint = hash),
+            achievementPreferences = AchievementPreferences(initialized = true, seenIds = setOf("backup"), firstBackupAt = 123))
+        assertEquals(BackupHealth.CURRENT, backupHealth(saved, backupFingerprint(saved)))
+    }
     @Test fun `canonical fingerprint is independent of map insertion order`() {
         val original = AppData()
         val reordered = original.copy(manual = original.manual.copy(checklists = original.manual.checklists.entries.reversed().associate { it.toPair() }))

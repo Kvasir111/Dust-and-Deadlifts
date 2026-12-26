@@ -42,9 +42,9 @@ object RuckCodec {
                 require(split.distanceMeters.isFinite() && split.distanceMeters >= it.plan.unit.meters - .01 && kotlin.math.abs(split.distanceMeters - kotlin.math.round(split.distanceMeters / it.plan.unit.meters) * it.plan.unit.meters) < .01 && split.distanceMeters <= it.distanceMeters && (index == 0 || split.distanceMeters > it.splits[index - 1].distanceMeters))
                 require(split.elapsedMillis in 0..it.elapsedMillis && (index == 0 || split.elapsedMillis >= it.splits[index - 1].elapsedMillis))
             }
-            if (it.kind == WorkoutKind.FOUR_MILE_RUN) {
-                require(it.plan.distanceGoalMeters == FOUR_MILE_METERS && it.plan.timeGoalSeconds != null && it.plan.paceGoalSeconds == null)
-                require(it.source != RunSource.MANUAL || (!it.running && it.distanceMeters == FOUR_MILE_METERS && it.elapsedMillis >= 60000))
+            it.kind.runMeters?.let { meters ->
+                require(it.plan.distanceGoalMeters == meters && it.plan.timeGoalSeconds != null && it.plan.paceGoalSeconds == null)
+                require(it.source != RunSource.MANUAL || (!it.running && it.distanceMeters == meters && it.elapsedMillis >= 60000))
             }
             require(it.id.length in 1..100 && it.startedAt > 0 && it.distanceMeters.isFinite() && it.distanceMeters in 0.0..1_000_000.0)
             require(it.elapsedMillis in 0..31_536_000_000L && it.gpsStatus.length <= 300)

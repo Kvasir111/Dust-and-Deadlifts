@@ -142,7 +142,7 @@ class RuckService : Service(), LocationListener {
                 pauseCount = current.pauseCount + if (stop && current.canPause()) 1 else 0,
                 running = current.running && !stop && !finish, gpsStatus = status ?: current.gpsStatus, interrupted = current.interrupted || (stop && !current.canPause()))
             if (splits.size > current.splits.size && next.audioCues) spoken = next to current.splits.size
-            if (finish) data.copy(activeRuck = null, rucks = data.rucks + RuckRecord(next.copy(running = false, gpsStatus = "Finished"), System.currentTimeMillis().coerceAtLeast(next.startedAt)))
+            if (finish) data.copy(activeRuck = null).withWorkout(RuckRecord(next.copy(running = false, gpsStatus = "Finished"), System.currentTimeMillis().coerceAtLeast(next.startedAt)))
             else data.copy(activeRuck = next)
         }
         spoken?.let { (session, start) -> (start until session.splits.size).forEach { audio?.say(splitCue(session, it)) } }
@@ -162,7 +162,7 @@ class RuckService : Service(), LocationListener {
                     val complete = session?.finishDistance()?.let { session.distanceMeters + distance >= it } == true
                     val crossedSplit = session != null && kotlin.math.floor((session.distanceMeters + distance) / session.plan.unit.meters) > kotlin.math.floor(session.distanceMeters / session.plan.unit.meters)
                     advance(persist = complete || crossedSplit, distance = distance, finish = complete, status = "GPS tracking · accuracy ±${location.accuracy.toInt()} m")
-                    if (complete) { stopTracking(); repository.report("Planned distance completed. Workout saved.") }
+                    if (complete) { stopTracking(); repository.report(if (session.kind == WorkoutKind.TWO_MILE_RUN) "Two miles complete. Saved here and in AFT event practice." else "Planned distance completed. Workout saved.") }
                 } else advance(status = "Weak GPS fix ignored. Waiting for an accurate location.")
             } catch (error: Exception) { pauseAfterError(error.message ?: "Location update failed") }
         } }
@@ -203,7 +203,7 @@ class RuckService : Service(), LocationListener {
         val open = Intent(this, MainActivity::class.java).setAction("open_ruck").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val content = PendingIntent.getActivity(this, 200, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_ruck_notification)
-            .setContentTitle("Dust & Deadlifts · ${if (session?.kind == WorkoutKind.FOUR_MILE_RUN) "run" else "ruck"} in progress").setContentIntent(content).setOngoing(true).setOnlyAlertOnce(true)
+            .setContentTitle("Dust & Deadlifts · ${if (session?.kind?.isRun == true) "run" else "ruck"} in progress").setContentIntent(content).setOngoing(true).setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
         if (session != null) {
             builder.setContentText("${String.format(java.util.Locale.US, "%.2f", session.distanceMeters / session.plan.unit.meters)} ${session.plan.unit.label} · ${formatPace(ruckPaceSeconds(session.distanceMeters, session.elapsedMillis, session.plan.unit))} /${session.plan.unit.label}")

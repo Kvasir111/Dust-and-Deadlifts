@@ -65,7 +65,7 @@ Emulator verification uses simulated coordinates. Outdoor GPS accuracy, device p
 
 Records are stored as schema-versioned JSON using `AtomicFile`. Reads and writes run on an IO dispatcher through a shared repository with a serialized writer. Invalid backups are rejected before replacing data; a read failure preserves the file and opens recovery rather than silently resetting records.
 
-Backup schema 9 imports schemas 1–8. Study ratings, SOP page bookmarks and last-page positions are backed up; personal PDFs are not. Restoring replaces the profile and records after confirmation and is blocked during an active workout. Update preferences and cached releases are device-local and excluded from fitness backups. JSON export, import and pre-import recovery reads share `BackupIo.MAX_BYTES` (32 MiB). Export encodes and checks the UTF-8 byte count before opening its destination, so an over-limit backup cannot truncate an existing file. Import reads a bounded stream and rejects malformed UTF-8 before schema validation. CSV remains a spreadsheet export, not a restore format.
+Backup schema 10 imports schemas 1–9. Study ratings, SOP page bookmarks and last-page positions are backed up; personal PDFs are not. Restoring replaces the profile and records after confirmation and is blocked during an active workout. Update preferences and cached releases are device-local and excluded from fitness backups. JSON export, import and pre-import recovery reads share `BackupIo.MAX_BYTES` (32 MiB). Export encodes and checks the UTF-8 byte count before opening its destination, so an over-limit backup cannot truncate an existing file. Import reads a bounded stream and rejects malformed UTF-8 before schema validation. CSV remains a spreadsheet export, not a restore format.
 
 Overview charts use real dates, support practice/record filters, and offer selectable points with text alternatives. Editing an entry keeps its ID instead of adding a second result. Incomplete or interrupted runs are excluded from completed-run trends.
 
@@ -270,3 +270,19 @@ Fourteen emulator tests passed across records (2), personal tools (6), Manual (1
 Final synthetic screenshots are `design/preview/refined-overview-light.png`, `refined-overview-large-dark.png`, `refined-ruck-light.png`, `refined-ruck-dark.png` and `refined-study-light.png`. Physical-device GPS/battery behavior and a full TalkBack audit were not performed. No commit, publication or release version change was made.
 
 0.8.1 release validation: version name 0.8.1/build 10 metadata and release notes validated; 24 host safety tests and 121 release JVM tests passed. Production assembleRelease/lintRelease passed with 0 lint errors and the same two version-availability advisories. The packaged production APK's certificate matches `.github/release-signing.sha256`. The UI regression coverage above applies to the unchanged interface code in this release.
+
+## Test day, planning, dates and automatic backup (0.9.0)
+
+**Storage.** The active workout lives in its own `active-workout.json`, so a GPS checkpoint no longer rewrites the whole history; `tracker.json` always stores `activeRuck` as null. An older file with an embedded workout is migrated on load, and an unreadable checkpoint is renamed `unreadable-workout.json` without blocking saved records. App storage is compact JSON; exports stay indented. State changes use `MutableStateFlow.update`. Schema 10 adds the date style and the `TWO_MILE_RUN` workout kind; schemas 1–9 import unchanged.
+
+**Two-mile runs.** Finishing a run saves the workout and a linked two-mile AFT practice result (ID `<workout id>.2mr`) in one write. Editing or deleting the run updates or removes that result. Two-mile runs do not count toward four-mile achievements, readiness or course checks. An early stop stays incomplete, including after editing.
+
+**Test day.** `TestDayStore` keeps an unfinished test in device-local preferences, so it survives leaving the screen or process death. Elapsed time uses saved start times rather than counted ticks. Rest defaults (five minutes, ten before the run) are training choices, not an official rule. Finishing opens the normal AFT form for review; nothing is saved before that.
+
+**Dates.** `DateStyle` changes display only. Storage, JSON and CSV keep ISO dates. Entry uses the date picker, so a typed date cannot be ambiguous.
+
+**Automatic backup.** `AutoBackup` uses persisted Storage Access Framework grants and a daily WorkManager job that skips unchanged data. File mode truncates and rewrites one document; folder mode adds a dated copy and prunes only files matching its own name pattern to seven. Grants and settings are device-local. Proton Drive's document provider is read-only, so it is supported through Share backup only.
+
+**Release build.** R8 and resource shrinking are enabled for release. Smoke-test the minified APK on a device after changing dependencies, serialization or reflection; the preview build is not minified.
+
+Verification on December 26, 2026: 133 JVM tests passed per variant with 24 host safety tests; preview and release builds and lint passed (warnings only: newer Gradle/library versions and one KTX suggestion). All ten device flows passed on Android 17 emulators. File and folder backup through the system picker, the unattended daily job, reopening after a restart, the share sheet, a short GPS run and an in-place upgrade from 0.8.1 data were checked by hand, the backup and GPS checks on a minified preview build. Test day and What-if were inspected at 200% text in dark mode. Not checked: Google Drive or Proton Drive with a real account, outdoor GPS distance, battery use and TalkBack.

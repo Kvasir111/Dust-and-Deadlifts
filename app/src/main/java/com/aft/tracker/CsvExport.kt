@@ -30,8 +30,8 @@ object CsvExport {
         }
         data.rucks.sortedBy { it.session.startedAt }.forEach { record ->
             val s = record.session
-            val category = if (s.kind == WorkoutKind.RUCK) "Ruck" else "4-mile run"
-            val context = "${s.terrain}; ${if (s.interrupted) "interrupted" else if (s.kind == WorkoutKind.FOUR_MILE_RUN && !s.runComplete()) "incomplete" else "saved"}; target ${s.plan.timeGoalSeconds ?: ""} seconds"
+            val category = s.kind.label
+            val context = "${s.terrain}; ${if (s.interrupted) "interrupted" else if (s.kind.isRun && !s.runComplete()) "incomplete" else "saved"}; target ${s.plan.timeGoalSeconds ?: ""} seconds"
             fun metric(name: String, value: Any?, unit: String) { if (value != null) row(s.id, category, trendDate(s.startedAt), s.eventType.label, s.source.label(), name, value, unit, context, s.notes) }
             metric("distance", s.distanceMeters, "m"); metric("elapsed", s.elapsedMillis / 1000.0, "seconds"); metric("load", s.loadPounds, "lb")
             metric("pace", ruckPaceSeconds(s.distanceMeters, s.elapsedMillis, DistanceUnit.MILES), "seconds/mi")

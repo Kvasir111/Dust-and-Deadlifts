@@ -35,7 +35,7 @@ private val ManualSection.group: ManualGroup get() = when (this) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPreferences) -> Unit,
-    practice: (Event) -> Unit, track: (WorkoutKind, PaceResult?) -> Unit, updateWocs: (WocsChange) -> Unit, updatePersonal: (PersonalChange) -> Unit, initialGuide: String? = null, guideHandled: () -> Unit = {}) {
+    practice: (Event) -> Unit, track: (WorkoutKind, PaceResult?) -> Unit, updateWocs: (WocsChange) -> Unit, updatePersonal: (PersonalChange) -> Unit, initialGuide: String? = null, guideHandled: () -> Unit = {}, workoutActive: Boolean = false) {
     var section by rememberSaveable { mutableStateOf(ManualSection.GUIDES) }
     var reviewDue by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -111,7 +111,7 @@ internal fun FieldManualScreen(data: AppData, busy: Boolean, save: (ManualPrefer
                         } }
                     }
                 }
-                ManualSection.TOOLS -> ManualPaceTools(data, track)
+                ManualSection.TOOLS -> ManualPaceTools(data, workoutActive, track)
                 ManualSection.CHECKLISTS -> ManualChecklists(preferences, busy, save)
                 ManualSection.NOTES -> {
                     Text("General training notes. Notes linked to SOP pages are in Study cards.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -137,7 +137,7 @@ private fun ManualSource(url: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.ManualPaceTools(data: AppData, track: (WorkoutKind, PaceResult?) -> Unit) {
+private fun ColumnScope.ManualPaceTools(data: AppData, workoutActive: Boolean, track: (WorkoutKind, PaceResult?) -> Unit) {
     var unit by rememberSaveable { mutableStateOf(if (data.profile.metric) DistanceUnit.KILOMETERS else DistanceUnit.MILES) }
     var distance by rememberSaveable { mutableStateOf((FOUR_MILE_METERS / unit.meters).toString()) }
     var time by rememberSaveable { mutableStateOf(formatDuration(data.training.goals.runSeconds.toLong())) }
@@ -181,9 +181,9 @@ private fun ColumnScope.ManualPaceTools(data: AppData, track: (WorkoutKind, Pace
                 Text(formatDuration(split.seconds))
             } }
         }
-        SecondaryButton(onClick = { track(WorkoutKind.RUCK, result) }, enabled = data.activeRuck == null && result.seconds >= 60) { Text("Use plan for a ruck") }
-        if (kotlin.math.abs(result.meters - FOUR_MILE_METERS) < 1.0) SecondaryButton(onClick = { track(WorkoutKind.FOUR_MILE_RUN, result) }, enabled = data.activeRuck == null && result.seconds in 60.0..59999.0) { Text("Use plan for a four-mile run") }
-        if (data.activeRuck != null) Text("Finish the active workout before applying a new plan.")
+        SecondaryButton(onClick = { track(WorkoutKind.RUCK, result) }, enabled = !workoutActive && result.seconds >= 60) { Text("Use plan for a ruck") }
+        if (kotlin.math.abs(result.meters - FOUR_MILE_METERS) < 1.0) SecondaryButton(onClick = { track(WorkoutKind.FOUR_MILE_RUN, result) }, enabled = !workoutActive && result.seconds in 60.0..59999.0) { Text("Use plan for a four-mile run") }
+        if (workoutActive) Text("Finish the active workout before applying a new plan.")
     }
 }
 

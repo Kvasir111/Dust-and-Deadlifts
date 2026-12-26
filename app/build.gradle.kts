@@ -16,8 +16,8 @@ android {
         resValue("string", "launcher_name", "Dust & DL")
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.8.1"
+        versionCode = 11
+        versionName = "0.9.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -30,6 +30,10 @@ android {
     }
     buildTypes {
         getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Libraries ship their own keep rules; the app uses no reflection of its own.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             if (signingFile.exists()) signingConfig = signingConfigs.getByName("distribution")
         }
     }

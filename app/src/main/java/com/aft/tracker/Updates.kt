@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -46,20 +47,20 @@ internal class Updates internal constructor(private val context: Application,
     fun manualCheck() { scope.launch { check(force = true) } }
     fun automatic(enabled: Boolean) {
         preferences.edit { putBoolean("automatic", enabled) }
-        mutable.value = mutable.value.copy(automatic = enabled)
+        mutable.update { it.copy(automatic = enabled) }
         if (!enabled) alerts(false) else start()
     }
     fun alerts(enabled: Boolean) {
         val allowed = enabled && mutable.value.automatic
         preferences.edit { putBoolean("alerts", allowed) }
-        mutable.value = mutable.value.copy(alerts = allowed)
+        mutable.update { it.copy(alerts = allowed) }
         schedule()
         if (allowed) manualCheck()
     }
     fun dismiss() {
         val tag = mutable.value.available?.tag ?: return
         preferences.edit { putString("dismissed", tag) }
-        mutable.value = mutable.value.copy(dismissed = tag)
+        mutable.update { it.copy(dismissed = tag) }
     }
     private fun schedule() {
         val work = WorkManager.getInstance(context)
@@ -85,39 +86,39 @@ internal class Updates internal constructor(private val context: Application,
             val failures = preferences.getInt("failures", if (attempt > checked) 1 else 0)
             val notBefore = preferences.getLong("retryNotBefore", 0)
             if (now >= attempt && now < notBefore) {
-                mutable.value = mutable.value.copy(message = "GitHub asked us to wait before checking again. Your last update information is still available.")
+                mutable.update { it.copy(message = "GitHub asked us to wait before checking again. Your last update information is still available.") }
                 return@withLock !background
             }
             if (!force && !updateCheckDue(attempt, now, checked, failures, notBefore)) return@withLock !background || (failures == 0 && attempt <= checked)
             preferences.edit { putLong("attempt", now) }
-            mutable.value = mutable.value.copy(checking = true, message = "Checking GitHub…")
+            mutable.update { it.copy(checking = true, message = "Checking GitHub…") }
             try {
                 val response = if (fetchRelease != null) fetchRelease.invoke() else fetch()
                 currentCoroutineContext().ensureActive()
                 val release = response?.let(ReleaseInfo::parse)
                 val available = release?.takeIf { it.version > installed }
                 preferences.edit { putLong("checked", now); putString("release", response); putInt("failures", 0); remove("retryNotBefore") }
-                mutable.value = mutable.value.copy(checking = false, lastChecked = now, available = available,
+                mutable.update { it.copy(checking = false, lastChecked = now, available = available,
                     message = when {
                         response == null -> "No published release yet. The first release will appear here."
                         release == null -> "The latest release has no matching stable APK yet."
                         available != null -> "Version ${release.version} is ready to download."
                         else -> "You're up to date with the latest published release."
-                    })
+                    }) }
                 if (available == null) NotificationManagerCompat.from(context).cancel(NOTIFICATION)
                 else if (mutable.value.automatic && mutable.value.alerts && preferences.getString("notified", null) != available.tag && notify(available)) {
                     preferences.edit { putString("notified", available.tag) }
                 }
                 true
             } catch (cancelled: CancellationException) {
-                mutable.value = mutable.value.copy(checking = false)
+                mutable.update { it.copy(checking = false) }
                 throw cancelled
             } catch (error: Exception) {
                 preferences.edit {
                     putInt("failures", failures.coerceIn(0, 31) + 1)
                     if (error is GitHubRateLimit) putLong("retryNotBefore", error.until) else remove("retryNotBefore")
                 }
-                mutable.value = mutable.value.copy(checking = false, message = if (error is GitHubRateLimit) "GitHub's request limit was reached. Try again later." else "Could not check GitHub. Check your connection and try again. Your records are unaffected.")
+                mutable.update { it.copy(checking = false, message = if (error is GitHubRateLimit) "GitHub's request limit was reached. Try again later." else "Could not check GitHub. Check your connection and try again. Your records are unaffected.") }
                 false
             }
         }

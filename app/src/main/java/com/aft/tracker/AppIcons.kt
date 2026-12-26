@@ -14,6 +14,7 @@ internal object AppIcons {
     @DrawableRes val ArrowBack = R.drawable.symbol_arrow_back
     @DrawableRes val ArrowDropDown = R.drawable.symbol_arrow_drop_down
     @DrawableRes val ArrowForward = R.drawable.symbol_arrow_forward
+    @DrawableRes val CalendarMonth = R.drawable.symbol_calendar_month
     @DrawableRes val Celebration = R.drawable.symbol_celebration
     @DrawableRes val CheckCircle = R.drawable.symbol_check_circle
     @DrawableRes val Close = R.drawable.symbol_close

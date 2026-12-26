@@ -14,7 +14,7 @@ class PersonalToolsTest {
         val personal = tools.copy(targets = tools.targets + TargetDate("Course", "2027-02-01", "course")).rateCard(card, RecallGrade.NAILED, now)
         val data = AppData(personal = personal)
         assertEquals(data, DataCodec.decode(DataCodec.encode(data)))
-        assertEquals(9, JSONObject(DataCodec.encode(data)).getInt("schemaVersion"))
+        assertEquals(10, JSONObject(DataCodec.encode(data)).getInt("schemaVersion"))
         assertEquals(3 * WocsProgress.DAY, personal.cards.single().progress!!.dueAt - now)
     }
     @Test fun `schemas one through eight default personal tools and retain original records`() {

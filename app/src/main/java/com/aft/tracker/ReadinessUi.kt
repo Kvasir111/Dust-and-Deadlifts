@@ -74,7 +74,7 @@ private fun ReadinessRow(item: ReadinessItem) {
                 Text(item.result, fontWeight = FontWeight.SemiBold)
             }
             if (expanded) {
-                item.date?.let { Text(it.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item.date?.let { Text(shownDate(it.toString()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Text("Target: ${item.target}", style = MaterialTheme.typography.bodyMedium)
                 if (item.source.isNotBlank()) Text(item.source, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

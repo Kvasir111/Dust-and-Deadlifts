@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,9 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -34,7 +32,7 @@ import kotlin.math.roundToLong
 private enum class GoalMode(val label: String) { DISTANCE("Distance only"), PACE("Target pace"), TIME("Target finish time") }
 
 @Composable
-internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Unit, saveWorkout: (RuckRecord) -> Unit, report: (String) -> Unit, focusRequest: Int = 0, initialKind: WorkoutKind? = null, initialMeters: Double? = null, initialSeconds: Int? = null) {
+internal fun TrainingScreen(data: AppData, activeWorkout: RuckSession?, busy: Boolean, delete: (String) -> Unit, saveWorkout: (RuckRecord) -> Unit, report: (String) -> Unit, focusRequest: Int = 0, initialKind: WorkoutKind? = null, initialMeters: Double? = null, initialSeconds: Int? = null, twoMileGoal: Int? = null) {
     val context = LocalContext.current
     var unit by rememberSaveable { mutableStateOf(if (data.profile.metric) DistanceUnit.KILOMETERS else DistanceUnit.MILES) }
     var goalMode by rememberSaveable { mutableStateOf(GoalMode.TIME) }
@@ -48,17 +46,21 @@ internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Un
     var locationOff by rememberSaveable { mutableStateOf(false) }
     var confirmation by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
-    var kind by rememberSaveable { mutableStateOf(data.activeRuck?.kind ?: initialKind ?: WorkoutKind.RUCK) }
-    LaunchedEffect(focusRequest, data.activeRuck?.id) { data.activeRuck?.let { kind = it.kind } }
-    val isRun = kind == WorkoutKind.FOUR_MILE_RUN
+    var kind by rememberSaveable { mutableStateOf(activeWorkout?.kind ?: initialKind ?: WorkoutKind.RUCK) }
+    LaunchedEffect(focusRequest, activeWorkout?.id) { activeWorkout?.let { kind = it.kind } }
+    val isRun = kind.isRun
+    val twoMile = kind == WorkoutKind.TWO_MILE_RUN
     val noun = if (isRun) "run" else "ruck"
-    val active = data.activeRuck?.takeIf { it.kind == kind }
+    val active = activeWorkout?.takeIf { it.kind == kind }
     LaunchedEffect(active?.id) { if (active == null) confirmation = null }
-    val history = data.rucks.filter { it.session.kind == kind }
-    var runTarget by rememberSaveable { mutableStateOf(formatTime(initialSeconds ?: data.training.goals.runSeconds)) }
+    val history = remember(data.rucks, kind) { data.rucks.filter { it.session.kind == kind }.sortedByDescending { it.finishedAt } }
+    var fourMileTarget by rememberSaveable { mutableStateOf(formatTime(initialSeconds ?: data.training.goals.runSeconds)) }
+    var twoMileTarget by rememberSaveable { mutableStateOf(formatTime(twoMileGoal ?: 1200)) }
+    val runTarget = if (twoMile) twoMileTarget else fourMileTarget
+    val setRunTarget: (String) -> Unit = { if (twoMile) twoMileTarget = it else fourMileTarget = it }
     var entryId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingRecord by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(focusRequest) { if (focusRequest > 0 && data.activeRuck != null) { entryId = null; pendingRecord = null } }
+    LaunchedEffect(focusRequest) { if (focusRequest > 0 && activeWorkout != null) { entryId = null; pendingRecord = null } }
     var eventType by rememberSaveable { mutableStateOf(EventType.PRACTICE) }
     var audio by rememberSaveable { mutableStateOf(data.training.audioCues) }
     var load by rememberSaveable { mutableStateOf((data.training.course.ruckLoadPounds * if (data.profile.metric) .45359237 else 1.0).toString()) }
@@ -70,9 +72,9 @@ internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Un
     }
     if (entryId != null) {
         key(entryId) {
-            WorkoutEntryForm(data, if (entryId == "new.run") WorkoutKind.FOUR_MILE_RUN else WorkoutKind.RUCK,
-                data.rucks.find { it.session.id == entryId }, busy,
-                { record -> pendingRecord = RuckCodec.encode(record.session).toString(); saveWorkout(record) }, { entryId = null; pendingRecord = null }, goalSeconds = if (entryId == "new.run") parseRunTime(runTarget) else parseRuckTime(finishTime))
+            val existing = data.rucks.find { it.session.id == entryId }
+            WorkoutEntryForm(data, existing?.session?.kind ?: kind, existing, busy,
+                { record -> pendingRecord = RuckCodec.encode(record.session).toString(); saveWorkout(record) }, { entryId = null; pendingRecord = null }, goalSeconds = if (isRun) parseRunTime(runTarget) else parseRuckTime(finishTime))
         }
         return
     }
@@ -131,33 +133,34 @@ internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Un
         } else ruckSetupExpanded = true
     }
 
-    Page(scrollKey = Triple(active?.id, focusRequest, kind)) {
-        MonkeBanner(if (isRun) MonkeSection.RUN else MonkeSection.RUCK, compact = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            WorkoutKind.entries.forEach { choice -> FilterChip(selected = kind == choice, onClick = { kind = choice }, label = { Text(if (choice == WorkoutKind.RUCK) "Ruck" else "4-mile run") }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer, selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer)) }
+    LazyPage(scrollKey = Triple(active?.id, focusRequest, kind)) {
+        section("setup") {
+        if (isRun) MonkeBanner(MonkeSection.RUN, compact = true, label = kind.label.uppercase(java.util.Locale.US)) else MonkeBanner(MonkeSection.RUCK, compact = true)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WorkoutKind.entries.forEach { choice -> FilterChip(selected = kind == choice, onClick = { kind = choice }, label = { Text(choice.label) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer, selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer)) }
         }
-        if (data.activeRuck != null && active == null) Panel("WORKOUT ALREADY ACTIVE") {
+        if (activeWorkout != null && active == null) Panel("WORKOUT ALREADY ACTIVE") {
             Text("Finish or discard your active workout before starting another.")
-            SecondaryButton(onClick = { kind = data.activeRuck.kind }) { Text("Open active workout") }
+            SecondaryButton(onClick = { kind = activeWorkout.kind }) { Text("Open active workout") }
         }
         if (active == null && isRun) {
-            Panel("FOUR MILES · 6.44 KM", featured = true) {
-                EventTypePicker(eventType, { eventType = it }, !busy)
-                Input("Target time (m:ss)", runTarget, { runTarget = it }, if (runSubmitted && target == null) "Use m:ss, from 1:00 to 999:59" else null)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextButton(onClick = { runTarget = "40:00" }) { Text("40:00 target") }
-                    TextButton(onClick = { runTarget = "36:00" }) { Text("36:00 target") }
+            Panel(if (twoMile) "TWO MILES · 3.22 KM" else "FOUR MILES · 6.44 KM", featured = true) {
+                if (!twoMile) EventTypePicker(eventType, { eventType = it }, !busy)
+                Input("Target time (m:ss)", runTarget, setRunTarget, if (runSubmitted && target == null) "Use m:ss, from 1:00 to 999:59" else null)
+                if (!twoMile) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextButton(onClick = { setRunTarget("40:00") }) { Text("40:00 target") }
+                    TextButton(onClick = { setRunTarget("36:00") }) { Text("36:00 target") }
                 }
-                target?.let { Text("Target pace: ${formatPace(it / 4.0)} /mi · ${formatPace(it / (FOUR_MILE_METERS / 1000))} /km", fontWeight = FontWeight.SemiBold) }
+                target?.let { Text("Target pace: ${formatPace(it / (kind.runMeters!! / DistanceUnit.MILES.meters))} /mi · ${formatPace(it / (kind.runMeters!! / 1000))} /km", fontWeight = FontWeight.SemiBold) }
                 Details("Workout options", "run-options") {
                 LabeledSwitch("Audio split cues", "Announce each completed ${if (unit == DistanceUnit.MILES) "mile" else "kilometer"}", audio, { audio = it }, !busy)
                 }
                 PrimaryButton(onClick = {
                     runSubmitted = true
-                    if (target != null) startOrResume(RuckService.START, RuckCodec.encode(RuckSession(plan = RuckPlan(unit, FOUR_MILE_METERS, timeGoalSeconds = target), kind = WorkoutKind.FOUR_MILE_RUN, eventType = eventType, audioCues = audio, requirements = data.training.course)).toString())
-                }, modifier = Modifier.fillMaxWidth(), enabled = !busy && data.activeRuck == null) { Text("Start tracked run") }
-                Text("Continuous clock · auto-save at 4 miles. An early stop saves an incomplete run.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Course limit ${formatTime(data.training.course.runSeconds)} · target is personal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (target != null) startOrResume(RuckService.START, RuckCodec.encode(RuckSession(plan = RuckPlan(unit, kind.runMeters, timeGoalSeconds = target), kind = kind, eventType = if (twoMile) EventType.PRACTICE else eventType, audioCues = audio, requirements = if (twoMile) null else data.training.course)).toString())
+                }, modifier = Modifier.fillMaxWidth(), enabled = !busy && activeWorkout == null) { Text("Start tracked run") }
+                Text("Continuous clock · saves automatically at ${if (twoMile) "2" else "4"} miles. An early stop saves an incomplete run.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (twoMile) "A finished run is also saved as a two-mile result in AFT event practice." else "Course limit ${formatTime(data.training.course.runSeconds)} · target is personal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SecondaryButton(onClick = { entryId = "new.run" }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Log completed run") }
 
@@ -173,7 +176,7 @@ internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Un
                     GoalMode.PACE -> "Target pace: $pace /${unit.label}"
                     GoalMode.DISTANCE -> "Distance goal only"
                 }, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                PrimaryButton(onClick = startRuck, modifier = Modifier.fillMaxWidth(), enabled = !busy && data.activeRuck == null) { Text("Start ruck") }
+                PrimaryButton(onClick = startRuck, modifier = Modifier.fillMaxWidth(), enabled = !busy && activeWorkout == null) { Text("Start ruck") }
                 if (submitted && !valid) Text("Check the highlighted setup fields below.", color = MaterialTheme.colorScheme.error)
                 if (submitted && eventType == EventType.RECORD && goalDistance == null) Text("A record ruck needs a distance goal.", color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { ruckSetupExpanded = !ruckSetupExpanded }, modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (ruckSetupExpanded) "Expanded" else "Collapsed" }) {
@@ -241,35 +244,17 @@ internal fun TrainingScreen(data: AppData, busy: Boolean, delete: (String) -> Un
             Text("GPS needs a clear view of the sky. Weak fixes, small drift and location jumps are filtered. Time continues through signal loss; missing distance is not estimated. Coordinates and routes are not saved.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(if (isRun) "RUN HISTORY" else "RUCK HISTORY", style = MaterialTheme.typography.labelSmall)
-        if (history.isEmpty()) MonkeEmpty(if (isRun) "Your first four awaits" else "The trail starts here", "Save your first $noun to start your monke mileage: time, pace and target in one place.")
-        history.sortedByDescending { it.finishedAt }.forEach { record ->
-            val ruck = record.session
-            Panel(DateTimeFormatter.ofPattern("MMM d, yyyy · HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(ruck.startedAt))) {
-                Metric(String.format(Locale.US, "%.2f %s", ruck.distanceMeters / ruck.plan.unit.meters, ruck.plan.unit.label), "${formatDuration(ruck.elapsedMillis / 1000)} elapsed · ${formatPace(ruckPaceSeconds(ruck.distanceMeters, ruck.elapsedMillis, ruck.plan.unit))} /${ruck.plan.unit.label} average")
-                if (isRun) {
-                    Status(if (!ruck.runComplete()) "Incomplete run" else if (ruck.runMetTarget()) "Target met" else "Over target", ruck.runMetTarget())
-                }
-                if (!isRun && ruck.interrupted) Status("Interrupted ruck · incomplete", false)
-                else if (!isRun && ruck.eventType == EventType.RECORD && ruck.plan.distanceGoalMeters?.let { ruck.distanceMeters < it } == true) Status("Incomplete record ruck", false)
-                Text("${ruck.eventType.label} · ${ruck.source.label()}", style = MaterialTheme.typography.labelMedium)
-                ruck.loadPounds?.let { Text("Load: ${String.format(Locale.US, "%.1f", it * if (data.profile.metric) .45359237 else 1.0)} ${if (data.profile.metric) "kg" else "lb"}") }
-                ruck.requirements?.let { requirements -> Status(if (ruck.meetsCourse(requirements)) "Meets saved course requirements" else "Saved course requirements not met", ruck.meetsCourse(requirements)) }
-                Details("Goals, splits & notes", ruck.id) {
-                    if (ruck.terrain.isNotBlank()) Text("Terrain: ${ruck.terrain}")
-                    if (ruck.notes.isNotBlank()) Text(ruck.notes)
-                    RuckGoalSummary(ruck)
-                    SplitSummary(ruck)
-                }
-                if (!isRun) SecondaryButton(onClick = { entryId = ruck.id }, enabled = !busy) { Text("Edit ruck") }
-                TextButton(onClick = { deleteId = ruck.id }, enabled = !busy) { Text("Delete $noun", color = MaterialTheme.colorScheme.error) }
-            }
+        if (history.isEmpty()) MonkeEmpty(if (twoMile) "Your first two awaits" else if (isRun) "Your first four awaits" else "The trail starts here", "Save your first $noun to start your monke mileage: time, pace and target in one place.")
+        }
+        items(history, key = { it.session.id }, contentType = { "workout" }) { record ->
+            WorkoutCard(record, data.profile.metric, busy, { entryId = it }, { deleteId = it })
         }
     }
     if (confirmation != null && active != null) AlertDialog(onDismissRequest = { confirmation = null }, title = { Text(if (confirmation == RuckService.FINISH) "Finish this $noun?" else "Discard this $noun?") },
         text = { Text(if (confirmation == RuckService.FINISH) if (!active.canPause()) "Stopping before the required distance saves an incomplete event. The clock cannot be resumed." else "Tracking stops and this ruck is saved in your history." else "Tracking stops and this $noun is removed without saving.") },
         confirmButton = { TextButton(onClick = { command(confirmation!!); confirmation = null }) { Text(if (confirmation == RuckService.FINISH) "Finish & save" else "Discard") } },
         dismissButton = { TextButton(onClick = { confirmation = null }) { Text("Cancel") } })
-    if (deleteId != null) AlertDialog(onDismissRequest = { deleteId = null }, title = { Text("Delete this $noun?") }, text = { Text("This removes the saved $noun from your history.") },
+    if (deleteId != null) AlertDialog(onDismissRequest = { deleteId = null }, title = { Text("Delete this $noun?") }, text = { Text(if (twoMile) "This removes the run and its linked AFT event practice result. You can undo it from the confirmation message." else "This removes the saved $noun from your history. You can undo it from the confirmation message.") },
         confirmButton = { TextButton(onClick = { delete(deleteId!!); deleteId = null }) { Text("Delete") } }, dismissButton = { TextButton(onClick = { deleteId = null }) { Text("Cancel") } })
 }
 
@@ -288,5 +273,32 @@ private fun RuckGoalSummary(session: RuckSession) {
         val difference = session.distanceMeters * plan.secondsPerMeter!! - session.elapsedMillis / 1000.0
         Status("${formatDuration(abs(difference).roundToLong())} ${if (difference >= 0) "ahead of" else "behind"} target pace", difference >= 0)
         if (goalDistance != null && session.distanceMeters < goalDistance) Text("Projected finish: ${formatDuration((session.elapsedMillis / 1000.0 / session.distanceMeters * goalDistance).roundToLong())}")
+    }
+}
+
+/** Receives one saved record, so live GPS updates never recompose history. */
+@Composable
+private fun WorkoutCard(record: RuckRecord, metric: Boolean, busy: Boolean, edit: (String) -> Unit, delete: (String) -> Unit) {
+    val ruck = record.session
+    val isRun = ruck.kind.isRun
+    val noun = if (isRun) "run" else "ruck"
+    Panel(shownDateTime(ruck.startedAt)) {
+        Metric(String.format(Locale.US, "%.2f %s", ruck.distanceMeters / ruck.plan.unit.meters, ruck.plan.unit.label), "${formatDuration(ruck.elapsedMillis / 1000)} elapsed · ${formatPace(ruckPaceSeconds(ruck.distanceMeters, ruck.elapsedMillis, ruck.plan.unit))} /${ruck.plan.unit.label} average")
+        if (isRun) Status(if (!ruck.runComplete()) "Incomplete run" else if (ruck.runMetTarget()) "Target met" else "Over target", ruck.runMetTarget())
+        else if (ruck.interrupted) Status("Interrupted ruck · incomplete", false)
+        else if (ruck.eventType == EventType.RECORD && ruck.plan.distanceGoalMeters?.let { ruck.distanceMeters < it } == true) Status("Incomplete record ruck", false)
+        Text("${ruck.eventType.label} · ${ruck.source.label()}", style = MaterialTheme.typography.labelMedium)
+        ruck.loadPounds?.let { Text("Load: ${String.format(Locale.US, "%.1f", it * if (metric) .45359237 else 1.0)} ${if (metric) "kg" else "lb"}") }
+        ruck.requirements?.let { requirements -> Status(if (ruck.meetsCourse(requirements)) "Meets saved course requirements" else "Saved course requirements not met", ruck.meetsCourse(requirements)) }
+        Details("Goals, splits & notes", ruck.id) {
+            if (ruck.terrain.isNotBlank()) Text("Terrain: ${ruck.terrain}")
+            if (ruck.notes.isNotBlank()) Text(ruck.notes)
+            RuckGoalSummary(ruck)
+            SplitSummary(ruck)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SecondaryButton(onClick = { edit(ruck.id) }, enabled = !busy) { Text("Edit $noun") }
+            TextButton(onClick = { delete(ruck.id) }, enabled = !busy) { Text("Delete $noun", color = MaterialTheme.colorScheme.error) }
+        }
     }
 }

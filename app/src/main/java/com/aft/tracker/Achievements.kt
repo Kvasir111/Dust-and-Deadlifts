@@ -31,7 +31,7 @@ object AchievementEngine {
         val aft = data.fitness.map { Aft(it, table.scores(it).sum(), table.passes(it)) }.sortedWith(compareBy<Aft> { it.date }.thenBy { it.record.id })
         val workouts = data.rucks.filter { !it.session.running && !it.session.interrupted && it.session.elapsedMillis > 0 && it.session.distanceMeters >= 20 }.map(::Workout).sortedWith(compareBy<Workout> { it.s.startedAt }.thenBy { it.s.id })
         val rucks = workouts.filter { it.s.kind == WorkoutKind.RUCK }
-        val runs = workouts.filter { it.s.runComplete() && it.s.pauseCount == 0 }
+        val runs = workouts.filter { it.s.kind == WorkoutKind.FOUR_MILE_RUN && it.s.runComplete() && it.s.pauseCount == 0 }
         val bodies = data.body.sortedWith(compareBy<BodyRecord> { it.date }.thenBy { it.id })
         val firstRuck = rucks.firstOrNull { it.s.distanceMeters + 1e-6 >= DistanceUnit.MILES.meters }
         val trainingDates = (aft.map { it.date } + rucks.filter { it.s.distanceMeters + 1e-6 >= DistanceUnit.MILES.meters }.map { it.date } + runs.map { it.date }).distinct().sorted()

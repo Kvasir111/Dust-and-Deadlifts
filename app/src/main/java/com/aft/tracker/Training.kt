@@ -58,9 +58,9 @@ fun backupDue(data: AppData, now: Long = System.currentTimeMillis()): Boolean = 
     (data.training.lastBackupAt == null || now - data.training.lastBackupAt >= 7 * 86400000L)
 
 fun RuckSession.canPause() = kind == WorkoutKind.RUCK && eventType != EventType.RECORD
-fun RuckSession.finishDistance(): Double? = if (kind == WorkoutKind.FOUR_MILE_RUN) FOUR_MILE_METERS else if (eventType == EventType.RECORD) plan.distanceGoalMeters else null
+fun RuckSession.finishDistance(): Double? = kind.runMeters ?: if (eventType == EventType.RECORD) plan.distanceGoalMeters else null
 // Tiny tolerances absorb unit-conversion noise; the time deadline remains exact.
-fun RuckSession.meetsCourse(course: CourseRequirements): Boolean = !interrupted && elapsedMillis > 0 && if (kind == WorkoutKind.FOUR_MILE_RUN)
+fun RuckSession.meetsCourse(course: CourseRequirements): Boolean = !interrupted && elapsedMillis > 0 && kind != WorkoutKind.TWO_MILE_RUN && if (kind == WorkoutKind.FOUR_MILE_RUN)
     runComplete() && elapsedMillis <= course.runSeconds * 1000L
 else distanceMeters + 0.000001 >= course.ruckMeters && elapsedMillis < course.ruckSeconds * 1000L && loadPounds != null && loadPounds + 0.00000001 >= course.ruckLoadPounds && (source == RunSource.MANUAL || eventType != EventType.UNSPECIFIED && pauseCount == 0)
 
@@ -83,8 +83,39 @@ fun RunSource.label() = when (this) { RunSource.GPS -> "GPS tracked"; RunSource.
 
 fun AppData.withWorkout(record: RuckRecord): AppData {
     check(record.session.id != activeRuck?.id && !record.session.running)
-    return copy(rucks = rucks.filterNot { it.session.id == record.session.id } + record)
+    val isNew = rucks.none { it.session.id == record.session.id }
+    return copy(rucks = rucks.filterNot { it.session.id == record.session.id } + record,
+        eventPractice = linkedPractice(record.session, isNew))
 }
+
+/** A finished two-mile run is also an AFT event result. The shared ID keeps edits and deletion in step. */
+internal fun RuckSession.practiceId() = "$id.2mr"
+private fun AppData.linkedPractice(session: RuckSession, isNew: Boolean): List<EventPractice> {
+    val existing = eventPractice.find { it.id == session.practiceId() }
+    // Deleting only the practice entry is respected when the run is edited later.
+    if (session.kind != WorkoutKind.TWO_MILE_RUN || !session.runComplete() || (existing == null && !isNew)) return eventPractice
+    val seconds = ((session.elapsedMillis + 999) / 1000).toInt()
+    if (!validPracticeResult(Event.RUN, seconds) || session.practiceId().length > 100) return eventPractice
+    val entry = (existing ?: EventPractice(id = session.practiceId(), date = "", age = profile.age, standard = profile.standard, event = Event.RUN, result = seconds,
+        notes = "From your ${if (session.source == RunSource.MANUAL) "logged" else "GPS-tracked"} two-mile run")).copy(date = trendDate(session.startedAt), result = seconds)
+    return eventPractice.filterNot { it.id == entry.id } + entry
+}
+fun AppData.withoutWorkout(id: String): AppData {
+    val session = rucks.find { it.session.id == id }?.session ?: return this
+    return copy(rucks = rucks.filterNot { it.session.id == id }, eventPractice = eventPractice.filterNot { it.id == session.practiceId() })
+}
+
+fun AppData.withoutActive() = if (activeRuck == null) this else copy(activeRuck = null)
+/** Prefer the separate checkpoint; ignore one whose workout already reached saved history. */
+internal fun withCheckpoint(stored: AppData, checkpoint: RuckSession?): AppData = when {
+    checkpoint == null -> stored
+    stored.rucks.any { it.session.id == checkpoint.id } -> stored.withoutActive()
+    else -> stored.copy(activeRuck = checkpoint)
+}
+
+/** Newest saved test; the later entry wins when dates match, everywhere in the app. */
+internal fun List<FitnessRecord>.latestFirst() = withIndex().sortedWith(compareByDescending<IndexedValue<FitnessRecord>> { it.value.date }.thenByDescending { it.index }).map { it.value }
+internal fun List<BodyRecord>.latestBodyFirst() = withIndex().sortedWith(compareByDescending<IndexedValue<BodyRecord>> { it.value.date }.thenByDescending { it.index }).map { it.value }
 
 fun RuckSession.corrected(start: Long, distance: Double, elapsed: Long, type: EventType, load: Double?, surface: String, text: String, editTimestamp: Long?): RuckSession {
     val changed = start != startedAt || distance != distanceMeters || elapsed != elapsedMillis

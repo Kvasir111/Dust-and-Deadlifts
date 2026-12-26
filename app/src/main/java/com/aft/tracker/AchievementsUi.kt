@@ -59,7 +59,7 @@ internal fun AchievementsScreen(badges: List<BadgeProgress>) {
 
 @Composable
 private fun BadgeCard(badge: BadgeProgress) {
-    Panel(if (badge.earned) "UNLOCKED · ${badge.earnedOn}" else "IN PROGRESS") {
+    Panel(if (badge.earned) "UNLOCKED · ${shownDate(badge.earnedOn.toString())}" else "IN PROGRESS") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             AppIcon(if (badge.earned) AppIcons.CheckCircle else AppIcons.Lock, null,
                 tint = if (badge.earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)

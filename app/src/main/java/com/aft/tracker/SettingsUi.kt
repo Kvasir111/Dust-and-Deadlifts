@@ -17,20 +17,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 internal enum class SettingsPage(val title: String, val summary: String, val icon: Int) {
-    PROFILE("Profile & units", "Default test age, AFT standard and measurements", AppIcons.Person),
+    PROFILE("Profile & units", "Test age, AFT standard, units and date format", AppIcons.Person),
     APPEARANCE("Appearance & celebrations", "Theme and achievement celebrations", AppIcons.Palette),
     GOALS("Requirements & goals", "Course targets and personal goals", AppIcons.Flag),
     TRACKING("Workout audio", "Split announcements and voice test", AppIcons.VolumeUp),
-    DATA("Data & backups", "Export, restore and backup reminders", AppIcons.Save),
+    DATA("Data & backups", "Automatic backup, export and restore", AppIcons.Save),
     UPDATES("App updates", "Check for releases and manage alerts", AppIcons.SystemUpdate),
     ABOUT("About & scoring", "Scoring rules, privacy and official sources", AppIcons.Info)
 }
 
 @Composable
-internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, appearance: (AppearanceMode) -> Unit, export: () -> Unit, restore: () -> Unit, training: TrainingPreferences, saveTraining: (TrainingPreferences) -> Unit, csv: () -> Unit, celebrations: Boolean, saveCelebrations: (Boolean) -> Unit, destination: SettingsPage?, navigate: (SettingsPage?) -> Unit, recoveryAvailable: Boolean = false, recover: () -> Unit = {}, personal: PersonalTools = PersonalTools(), updatePersonal: (PersonalChange) -> Unit = {}, backupData: AppData? = null) {
+internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, appearance: (AppearanceMode) -> Unit, export: () -> Unit, restore: () -> Unit, training: TrainingPreferences, saveTraining: (TrainingPreferences) -> Unit, csv: () -> Unit, celebrations: Boolean, saveCelebrations: (Boolean) -> Unit, destination: SettingsPage?, navigate: (SettingsPage?) -> Unit, recoveryAvailable: Boolean = false, recover: () -> Unit = {}, personal: PersonalTools = PersonalTools(), updatePersonal: (PersonalChange) -> Unit = {}, backupData: AppData? = null, report: (String) -> Unit = {}) {
     var age by rememberSaveable(profile.age) { mutableStateOf(profile.age.toString()) }
     var standard by rememberSaveable(profile.standard) { mutableStateOf(profile.standard) }
     var metric by rememberSaveable(profile.metric) { mutableStateOf(profile.metric) }
+    var dateStyle by rememberSaveable(profile.dateStyle) { mutableStateOf(profile.dateStyle) }
     var submitted by rememberSaveable { mutableStateOf(false) }
     val ageNumber = age.toIntOrNull()?.takeIf { it in 17..120 }
     val uri = LocalUriHandler.current
@@ -53,7 +54,8 @@ internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, 
                     StandardPicker(standard, { standard = it }, !busy)
                     LabeledSwitch("Metric body measurements", if (metric) "Centimeters and kilograms" else "Inches and pounds", metric, { metric = it }, !busy)
                     Text("Deadlift results always use pounds.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    PrimaryButton(onClick = { submitted = true; if (ageNumber != null) save(profile.copy(age = ageNumber, standard = standard, metric = metric)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save profile") }
+                    DateStylePicker(dateStyle, { dateStyle = it }, !busy)
+                    PrimaryButton(onClick = { submitted = true; if (ageNumber != null) save(profile.copy(age = ageNumber, standard = standard, metric = metric, dateStyle = dateStyle)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save profile") }
                 }
                 SettingsPage.APPEARANCE -> {
                     Panel("THEME") {
@@ -82,9 +84,11 @@ internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, 
                 SettingsPage.TRACKING -> TrackingSettings(training, busy, saveTraining)
                 SettingsPage.DATA -> {
                     backupData?.let { BackupHealthPanel(it, export) }
+                    AutoBackupPanel(busy)
                     Panel("YOUR RECORDS") {
                         Text("Export JSON to keep a restorable backup. CSV is for spreadsheets.")
                         if (backupData == null) SecondaryButton(onClick = export, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export JSON backup") }
+                        backupData?.let { ShareBackupButton(it, !busy, report) }
                         SecondaryButton(onClick = csv, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export CSV history") }
                         SecondaryButton(onClick = restore, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Restore JSON backup") }
                         Text("Restoring replaces current records after confirmation. Uninstalling deletes local records. Exported files contain personal measurements in plain text.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -104,7 +108,7 @@ internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, 
                         TextButton(onClick = { uri.openUri("https://github.com/google/material-design-icons/blob/master/LICENSE") }) { Text("Read the icon license") }
                     }
                     Panel("PRIVACY") {
-                        Text("Records stay in private app storage. No account or analytics. Optional GitHub update checks use the network; fitness records are never uploaded. GitHub receives normal connection information, including your IP address. Training resource links open external websites in your browser; no fitness records are attached.")
+                        Text("Records stay in private app storage. No account or analytics. Optional GitHub update checks use the network; the app never uploads fitness records itself. Automatic backups go only to the file or folder you choose, through that storage app. GitHub receives normal connection information, including your IP address. Training resource links open external websites in your browser; no fitness records are attached.")
                         Text("Android automatic backup is disabled. Use Data & backups to keep your own copy.")
                     }
                     Text("Dust & Deadlifts · ${BuildConfig.VERSION_NAME} · Independent personal tracker", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

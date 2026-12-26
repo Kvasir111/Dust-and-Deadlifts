@@ -65,6 +65,8 @@ class SafetyTests(unittest.TestCase):
 
     def test_empty_and_inactive_snapshots_are_supported(self):
         runner.assert_inactive(runner.empty_archive())
+        with self.assertRaises(RuntimeError):
+            runner.assert_inactive(archive({"files/active-workout.json": b'{}'}))
         runner.assert_inactive(archive({"files/tracker.json": b'{"schemaVersion":6,"activeRuck":null}'}))
 
     def test_restore_rejects_paths_outside_known_private_directories(self):

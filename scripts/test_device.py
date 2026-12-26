@@ -35,6 +35,7 @@ FLOWS = {
     "wocs": "WocsStudyFlowTest",
     "reliability": "ReliabilityFlowTest",
     "personal": "PersonalToolsFlowTest",
+    "testday": "TestDayFlowTest",
 }
 PERMISSIONS = ["android.permission.ACCESS_COARSE_LOCATION",
                "android.permission.ACCESS_FINE_LOCATION", "android.permission.POST_NOTIFICATIONS"]
@@ -64,6 +65,9 @@ def assert_inactive(raw):
     validate_archive(raw)
     with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
         for member in archive.getmembers():
+            # Since 0.9 the running workout has its own checkpoint, present only while one exists.
+            if member.name.startswith("files/active-workout.json"):
+                raise RuntimeError("Preview has an active or paused workout. Finish it before testing.")
             if member.name in ("files/tracker.json", "files/tracker.json.bak", "files/tracker.json.new"):
                 profile = json.load(archive.extractfile(member))
                 if "activeRuck" not in profile and profile.get("schemaVersion", 0) >= 2:
@@ -250,7 +254,7 @@ def lock_device(serial):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", help="adb emulator serial; required if multiple devices are connected")
-    parser.add_argument("--flow", choices=FLOWS, action="append", help="repeat to select flows; default: all nine")
+    parser.add_argument("--flow", choices=FLOWS, action="append", help="repeat to select flows; default: all")
     parser.add_argument("--skip-build", action="store_true", help="use existing preview and test APKs")
     parser.add_argument("--restore", type=Path, metavar="SNAPSHOT_DIRECTORY", help="recover an interrupted run; skips tests")
     args = parser.parse_args()
@@ -286,7 +290,7 @@ def main():
         device.stop()
     original = device.archive() if existing else before
     assert_inactive(original)
-    report = ROOT / "app/build/reports/device-validation" / time.strftime("%Y%m%d-%H%M%S")
+    report = ROOT / "app/build/reports/device-validation" / (time.strftime("%Y%m%d-%H%M%S") + "-" + re.sub(r"[^A-Za-z0-9]+", "-", args.serial or "emulator"))
     report.mkdir(parents=True, mode=0o700, exist_ok=False)
     state = {"serial": device.serial, "fingerprint": device.shell("getprop", "ro.build.fingerprint"),
              "sha256": hashlib.sha256(original).hexdigest(), "previously_installed": existing,

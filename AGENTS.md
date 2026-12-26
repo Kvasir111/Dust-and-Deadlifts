@@ -10,11 +10,12 @@
 
 ## Project map
 
-- `app/src/main/java/com/aft/tracker/`: app code; `MainActivity.kt` owns the app shell/navigation and shared form components.
+- `app/src/main/java/com/aft/tracker/`: app code; `MainActivity.kt` owns the app shell; `Navigation.kt` destinations; `Components.kt` shared layout and form components; `OverviewUi.kt`, `FitnessUi.kt` and `BodyUi.kt` the main tabs.
 - `PersonalTools.kt`, `ProgressInsights*.kt`, `StudyCardsUi.kt` and `BackupHealth*.kt`: optional targets, planning insights, custom study and export freshness.
 - `Storage.kt`: `DataCodec`, shared `TrackerRepository` and `TrackerViewModel`; `RecordManagement.kt`: import merging and deletion Undo.
 - `Scoring.kt` and `app/src/main/assets/aft_scores.csv`: AFT scoring and record types; `Ruck.kt`, `RuckCodec.kt`, `RuckService.kt` and tracking UI: workout models, GPS and foreground service.
 - `Readiness.kt`, `Achievements.kt`, `Trends.kt` and their UI files: derived results. Individual event practice is separate from complete AFTs and readiness evidence.
+- `TestDay*.kt`, `EventTimer.kt`: guided AFT and timers; `ScorePlanner.kt`: What-if; `Dates.kt`: date display; `AutoBackup*.kt`: scheduled and shared backups through Android's document picker.
 - `Theme.kt`, `MonkeUi.kt`, `Holiday*.kt`, `SeasonalPalettes.kt`, `AppIcons.kt` and `app/src/main/res/`: visual system, calendar themes and assets.
 - `TrainingResources*.kt`: curated program links; `FieldManual*.kt`: offline guides, pace tools, checklists, bookmarks and notes; `Wocs*.kt`: class study text, recall practice and personal offline SOP imports/reading. `Updates.kt`, `UpdatesUi.kt`, `ReleaseInfo.kt`: optional GitHub release checks.
 - `app/src/test/`: JVM tests; `app/src/androidTest/`: device flows; `scripts/`: scoring extraction, icon import and release packaging; `design/`: artwork and previews.
@@ -49,11 +50,11 @@ Read the build files for current versions rather than assuming versions from cha
 - Agent testing uses `-PpreviewBuild=true` (`com.aft.tracker.preview`), not the production package (`com.aft.tracker`). Verify the APK's application ID before installing.
 - Preview data may still belong to the user. Do not uninstall, reset or overwrite an existing profile to run tests. Use a disposable profile, or back up and restore its records, recovery files, preferences and relevant databases. Do not interrupt an active workout. Restore any changed device permissions, location, clock, font scale or display settings.
 - Record-management tests deliberately import, replace and delete records. Never run them against real records without isolation and restoration. Temporary helpers under `/tmp` are not durable project infrastructure.
-- Preserve stable record IDs, historical scoring context, validated imports and atomic writes. Current backup schema is 9 with support for schemas 1–8; changes must retain existing data and migration coverage. Corrected/deleted records can legitimately change derived achievements.
+- Preserve stable record IDs, historical scoring context, validated imports and atomic writes. Current backup schema is 10 with support for schemas 1–9; changes must retain existing data and migration coverage. Corrected/deleted records can legitimately change derived achievements.
 - Keep practice-event scores separate from full AFT totals and readiness results. Verify current official Army/course requirements before changing scoring or eligibility; preserve users' configurable goals.
 
 ## Releases and credentials
 
 Follow [docs/releasing.md](docs/releasing.md). Reuse the established signing key; never print credentials or commit/upload signing material as source or release assets. Local signing uses private `keystore.properties`; Android Studio's APK wizard remains supported. Preserve existing signed artifacts before removing build output. Version bumps, release assets and publication must match the authorized release task; unsigned/debug/preview APKs are not distribution releases.
 
-GitHub Actions releases use the encrypted signing secrets documented in [docs/automated-releases.md](docs/automated-releases.md). Only `v*` tag pushes publish; manual workflow dispatch is checks-only. Keep the pinned certificate and action revisions verified. Private one-time secret exports under `.local-tools/` stay local and ignored; never print their contents.
+GitHub Actions releases use the encrypted signing secrets documented in [docs/automated-releases.md](docs/automated-releases.md). `checks.yml` runs `scripts/check.sh` on pull requests and pushes to `main`. Only `v*` tag pushes publish; manual workflow dispatch is checks-only. Keep the pinned certificate and action revisions verified. Private one-time secret exports under `.local-tools/` stay local and ignored; never print their contents.
