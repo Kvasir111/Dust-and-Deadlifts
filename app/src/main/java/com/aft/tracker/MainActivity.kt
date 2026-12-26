@@ -180,10 +180,11 @@ fun TrackerApp(vm: TrackerViewModel = viewModel(), notificationRequest: Int = 0)
                     showAchievements -> AchievementsScreen(badges)
                     else -> key(form, editId) {
                         when (form) {
-                            "testday" -> TestDayScreen(records.profile.age, if (records.training.course.combatAft) Standard.COMBAT else records.profile.standard, vm.table,
+                            "testday" -> TestDayScreen(records.profile.age, records.planningStandard, vm.table, remember(records) { weightStart(records, vm.table, records.profile.age, records.planningStandard) },
                                 { values -> openForm("fitness", null); testDayValues = values }, closeForm)
                             "fitness" -> FitnessForm(state.data.profile.let { if (state.data.training.course.combatAft) it.copy(standard = Standard.COMBAT) else it }, state.data.fitness.find { it.id == editId }, vm.table, state.busy, vm::save, { formDirty = it }, testDayValues)
-                            "practice" -> EventPracticeForm(state.data.profile, state.data.eventPractice.find { it.id == editId }, vm.table, state.busy, vm::save, manualPracticeEvent, { formDirty = it })
+                            "practice" -> EventPracticeForm(state.data.profile, state.data.eventPractice.find { it.id == editId }, vm.table, state.busy, vm::save, manualPracticeEvent, { formDirty = it },
+                                remember(records) { weightStart(records, vm.table, records.profile.age, records.planningStandard) })
                             "body" -> BodyForm(state.data.profile, state.data.body.find { it.id == editId }, state.busy, vm::save, { formDirty = it })
                             else -> when (tab) {
                                 Tab.OVERVIEW -> Overview(records, vm.table, badges, { showAchievements = true }, { tab = Tab.FITNESS; openForm("fitness", null) }, { tab = Tab.BODY; openForm("body", null) }, { export.launch("dust-and-deadlifts-backup-${LocalDate.now()}.json") }, state.busy, vm::training, { showSettings = true; settingsPage = SettingsPage.GOALS }, { tab = Tab.MANUAL }, vm::personal,

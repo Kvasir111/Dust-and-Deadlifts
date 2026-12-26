@@ -86,7 +86,9 @@ class RecordManagementFlowTest {
             tap("Replace everything"); tap("Confirm replacement")
             rule.waitUntil(10_000) { !repo.state.value.busy && repo.state.value.data.body.size == 1 }
             assertTrue(repo.state.value.data.eventPractice.isEmpty())
-            rule.runOnUiThread { repo.previewRecovery() }; waitFor("Preview backup")
+            rule.onNodeWithTag("settings.open").performClick(); tap("Data & backups")
+            rule.onNodeWithTag("backup.recovery").performScrollTo(); screenshot("recovery-copy")
+            rule.onNodeWithTag("backup.recovery").performClick(); waitFor("Preview backup")
             tap("Replace everything"); tap("Confirm replacement")
             rule.waitUntil(10_000) { !repo.state.value.busy && repo.state.value.data.eventPractice.size == 2 }
             assertEquals(merged, repo.state.value.data)

@@ -6,12 +6,15 @@ import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -57,11 +60,21 @@ internal fun CountdownAlert(finished: Boolean, armed: Boolean) {
     }
 }
 
+/** Where the weight buttons begin when nothing is entered yet. */
+internal data class WeightStart(val pounds: Int, val fromHistory: Boolean)
+internal fun weightStart(data: AppData, table: ScoreTable, age: Int, standard: Standard): WeightStart? =
+    aftWeakPoints(data, table).find { it.event == Event.MDL && it.result > 0 }?.let { WeightStart(it.result, true) }
+        ?: table.resultForPoints(Event.MDL, 60, age, standard)?.let { WeightStart(it, false) }
+
 /** The measuring tool for one AFT event. [value] is the same text the result field edits. */
 @Composable
-internal fun EventInstrument(event: Event, value: String, clock: EventClock, change: (String, EventClock) -> Unit, enabled: Boolean = true) {
+internal fun EventInstrument(event: Event, value: String, clock: EventClock, change: (String, EventClock) -> Unit, enabled: Boolean = true, start: WeightStart? = null) {
     when (event) {
-        Event.MDL -> {
+        Event.MDL -> if (value.isBlank() && start != null) {
+            SecondaryButton(onClick = { change(start.pounds.toString(), clock) }, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("instrument.start")) {
+                Text("Start at ${start.pounds} lb · ${if (start.fromHistory) "last result" else "60 points"}")
+            }
+        } else {
             val pounds = value.toIntOrNull() ?: 0
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SecondaryButton(onClick = { change((pounds - 10).coerceAtLeast(0).toString(), clock) }, enabled = enabled && pounds > 0, modifier = Modifier.weight(1f)) { Text("− 10 lb") }
@@ -87,11 +100,27 @@ private fun PushUpCounter(value: String, clock: EventClock, change: (String, Eve
     val count = value.toIntOrNull() ?: 0
     val now = rememberTick(clock.running)
     val left = PUSH_UP_MILLIS - clock.elapsed(now)
+    // Only taps made here count: an entry opened for editing already has reps and no clock.
+    var untimed by rememberSaveable { mutableStateOf(false) }
+    val warn = untimed && !clock.running && clock.banked == 0L && count > 0
+    val haptics = LocalHapticFeedback.current
     CountdownAlert(finished = left <= 0, armed = clock.running)
     LaunchedEffect(left <= 0, clock.running) { if (left <= 0 && clock.running) change(value, EventClock(null, PUSH_UP_MILLIS)) }
-    ClockFace(countdownText(left), if (left <= 0) "Time. Correct the count if needed." else if (clock.running) "Two-minute limit" else "Tap Start, then tap once per repetition")
+    ClockFace(countdownText(left), when {
+        left <= 0 -> "Time. Correct the count if needed."
+        clock.running -> "Two-minute limit"
+        warn -> "The clock is not running. Tap Start to time this set."
+        clock.banked > 0 -> "Clock stopped"
+        else -> "Tap Start, then tap once per repetition"
+    }, warning = warn)
     // The largest target on screen: it gets tapped without looking.
-    Surface(onClick = { change((count + 1).coerceAtMost(1000).toString(), clock) }, enabled = enabled, shape = MaterialTheme.shapes.extraLarge,
+    Surface(onClick = {
+        // A stronger buzz means the rep counted but the clock was never started.
+        val notStarted = !clock.running && clock.banked == 0L
+        if (notStarted) untimed = true
+        haptics.performHapticFeedback(if (notStarted) HapticFeedbackType.LongPress else HapticFeedbackType.VirtualKey)
+        change((count + 1).coerceAtMost(1000).toString(), clock)
+    }, enabled = enabled, shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp).testTag("instrument.count").semantics { contentDescription = "Count one repetition. $count counted." }) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -109,9 +138,11 @@ private fun PushUpCounter(value: String, clock: EventClock, change: (String, Eve
 }
 
 @Composable
-internal fun ClockFace(text: String, caption: String) {
+internal fun ClockFace(text: String, caption: String, warning: Boolean = false) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text, style = MaterialTheme.typography.displayLarge, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, maxLines = 1)
-        Text(caption, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(caption, style = if (warning) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            color = if (warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = if (warning) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier)
     }
 }

@@ -104,7 +104,10 @@ class PersonalToolsFlowTest {
         rule.waitUntil(10_000) { repo.state.value.data.personal.cards.single().answer == "Updated exact wording." }
         assertNull(repo.state.value.data.personal.cards.single().progress)
         assertEquals(repo.state.value.data.personal, DataCodec.decode(File(rule.activity.filesDir, "tracker.json").readText()).personal)
-        tag("study.decks").performScrollTo().performClick(); rule.onNode(hasText("Course questions") and hasClickAction()).performClick()
+        rule.closeKeyboard(rule.activity)
+        tag("study.decks").performScrollTo().performClick()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Course questions") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasText("Course questions") and hasClickAction()).performClick()
         tag("study.deck.actions").performScrollTo().performClick(); tag("study.deck.edit").performClick()
         tag("study.deck.name").performTextReplacement("After WOCS")
         tag("study.deck.save").performClick()
@@ -142,7 +145,7 @@ class PersonalToolsFlowTest {
             repo.export(Uri.fromFile(file))
             rule.waitUntil(15_000) { repo.state.value.data.training.lastBackupFingerprint != null }
             tag("backup.health").performScrollTo()
-            rule.waitUntil(15_000) { rule.onAllNodesWithText("Matches your last exported backup").fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(15_000) { rule.onAllNodesWithText("Backed up · nothing new to save").fetchSemanticsNodes().isNotEmpty() }
             assertEquals(repo.state.value.data, DataCodec.decode(file.readText()))
             repo.personal { it.copy(targets = listOf(TargetDate("Next test", today.plusDays(30).toString(), "target"))) }
             rule.waitUntil(15_000) { rule.onAllNodesWithText("Changes since your last backup").fetchSemanticsNodes().isNotEmpty() }

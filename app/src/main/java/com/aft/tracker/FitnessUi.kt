@@ -3,6 +3,8 @@ package com.aft.tracker
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,6 +30,8 @@ internal fun FitnessHistory(data: AppData, table: ScoreTable, view: FitnessView,
     val context = LocalContext.current
     val draft = remember { TestDayStore(context).load() }
     val tests = remember(data.fitness) { data.fitness.latestFirst() }
+    val planner = rememberPlanner(data, table)
+    val pinTotal = LocalDensity.current.fontScale <= 1.3f && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= 500.dp
     LazyPage(scrollKey = view) {
         section("header") {
             MonkeBanner(MonkeSection.AFT, compact = true)
@@ -37,7 +41,7 @@ internal fun FitnessHistory(data: AppData, table: ScoreTable, view: FitnessView,
         }
         when (view) {
             FitnessView.PRACTICE -> practiceHistory(data.eventPractice, practiceEvent, { practiceEvent = it }, table, busy, addPractice, editPractice, delete)
-            FitnessView.PLANNER -> section("planner") { ScorePlanner(data, table) }
+            FitnessView.PLANNER -> scorePlanner(planner, pinTotal)
             FitnessView.TESTS -> {
                 section("actions") {
                     PrimaryButton(onClick = add, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Log an AFT") }

@@ -24,7 +24,7 @@ private val Event.testCue get() = when (this) {
 }
 
 @Composable
-internal fun TestDayScreen(age: Int, standard: Standard, table: ScoreTable, review: (List<String>) -> Unit, end: () -> Unit) {
+internal fun TestDayScreen(age: Int, standard: Standard, table: ScoreTable, weight: WeightStart?, review: (List<String>) -> Unit, end: () -> Unit) {
     val context = LocalContext.current
     val store = remember { TestDayStore(context) }
     var day by remember { mutableStateOf(store.load() ?: TestDay()) }
@@ -55,7 +55,7 @@ internal fun TestDayScreen(age: Int, standard: Standard, table: ScoreTable, revi
             else -> {
                 Heading(event.label, event.testCue)
                 val value = day.values[day.step]
-                EventInstrument(event, value, day.clock, { text, clock -> change(day.edit(text, clock)) })
+                EventInstrument(event, value, day.clock, { text, clock -> change(day.edit(text, clock)) }, start = weight)
                 if (event != Event.HRP && !day.clock.running) Input("${event.label} (${event.unit})", value, { change(day.edit(it, day.clock)) },
                     if (value.isNotEmpty() && eventValue(event, value) == null) (if (event.timed) "Use m:ss, for example 2:05" else "Enter a whole number from 0 to 1000") else null,
                     keyboard = if (event.timed) KeyboardType.Text else KeyboardType.Number)

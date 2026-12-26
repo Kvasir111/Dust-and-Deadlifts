@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +28,7 @@ internal enum class SettingsPage(val title: String, val summary: String, val ico
 }
 
 @Composable
-internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, appearance: (AppearanceMode) -> Unit, export: () -> Unit, restore: () -> Unit, training: TrainingPreferences, saveTraining: (TrainingPreferences) -> Unit, csv: () -> Unit, celebrations: Boolean, saveCelebrations: (Boolean) -> Unit, destination: SettingsPage?, navigate: (SettingsPage?) -> Unit, recoveryAvailable: Boolean = false, recover: () -> Unit = {}, personal: PersonalTools = PersonalTools(), updatePersonal: (PersonalChange) -> Unit = {}, backupData: AppData? = null, report: (String) -> Unit = {}) {
+internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, appearance: (AppearanceMode) -> Unit, export: () -> Unit, restore: () -> Unit, training: TrainingPreferences, saveTraining: (TrainingPreferences) -> Unit, csv: () -> Unit, celebrations: Boolean, saveCelebrations: (Boolean) -> Unit, destination: SettingsPage?, navigate: (SettingsPage?) -> Unit, recoveryAvailable: Boolean = false, recover: () -> Unit = {}, personal: PersonalTools = PersonalTools(), updatePersonal: (PersonalChange) -> Unit = {}, backupData: AppData, report: (String) -> Unit = {}) {
     var age by rememberSaveable(profile.age) { mutableStateOf(profile.age.toString()) }
     var standard by rememberSaveable(profile.standard) { mutableStateOf(profile.standard) }
     var metric by rememberSaveable(profile.metric) { mutableStateOf(profile.metric) }
@@ -83,15 +84,15 @@ internal fun Settings(profile: Profile, busy: Boolean, save: (Profile) -> Unit, 
                 SettingsPage.GOALS -> { TargetDatesSettings(personal, busy, updatePersonal); TrainingSettings(training, profile.metric, busy, saveTraining) }
                 SettingsPage.TRACKING -> TrackingSettings(training, busy, saveTraining)
                 SettingsPage.DATA -> {
-                    backupData?.let { BackupHealthPanel(it, export) }
-                    AutoBackupPanel(busy)
-                    Panel("YOUR RECORDS") {
-                        Text("Export JSON to keep a restorable backup. CSV is for spreadsheets.")
-                        if (backupData == null) SecondaryButton(onClick = export, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export JSON backup") }
-                        backupData?.let { ShareBackupButton(it, !busy, report) }
-                        SecondaryButton(onClick = csv, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export CSV history") }
+                    BackupPanel(backupData, busy, export, report)
+                    Panel("RESTORE & SPREADSHEETS") {
                         SecondaryButton(onClick = restore, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Restore JSON backup") }
-                        Text("Restoring replaces current records after confirmation. Uninstalling deletes local records. Exported files contain personal measurements in plain text.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (recoveryAvailable) {
+                            SecondaryButton(onClick = recover, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("backup.recovery")) { Text("Go back to before last import") }
+                            Text("Opens the safety copy made just before your last import. You see a preview first. Replacing removes anything added since.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        SecondaryButton(onClick = csv, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Export CSV history") }
+                        Text("Restoring replaces current records after confirmation. CSV is for spreadsheets and cannot be restored. Uninstalling deletes local records. Exported files contain personal measurements in plain text.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     BackupSettings(training, busy, saveTraining)
                 }

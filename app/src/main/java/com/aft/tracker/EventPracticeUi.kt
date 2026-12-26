@@ -52,7 +52,7 @@ private fun EventMenu(event: Event?, change: (Event?) -> Unit, allowAll: Boolean
 }
 
 @Composable
-internal fun EventPracticeForm(profile: Profile, existing: EventPractice?, table: ScoreTable, busy: Boolean, save: (EventPractice) -> Unit, initialEvent: Event = Event.MDL, dirtyChanged: (Boolean) -> Unit = {}) {
+internal fun EventPracticeForm(profile: Profile, existing: EventPractice?, table: ScoreTable, busy: Boolean, save: (EventPractice) -> Unit, initialEvent: Event = Event.MDL, dirtyChanged: (Boolean) -> Unit = {}, weight: WeightStart? = null) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: LocalDate.now().toString()) }
     var age by rememberSaveable { mutableStateOf((existing?.age ?: profile.age).toString()) }
     var standard by rememberSaveable { mutableStateOf(existing?.standard ?: profile.standard) }
@@ -72,7 +72,7 @@ internal fun EventPracticeForm(profile: Profile, existing: EventPractice?, table
         DateInput("Practice date", date, { date = it }, if (submitted && !validDate(date)) "Choose a date no later than today" else null, enabled = !busy)
         Input("${event.label} (${event.unit})", value, { value = it }, if (submitted && result == null) if (event.timed) "Use m:ss, from 0:01 to 99:59" else "Enter a whole number from 0 to 1000" else null, keyboard = if (event.timed) KeyboardType.Text else KeyboardType.Number, enabled = !busy)
         Details(when (event) { Event.MDL -> "Adjust weight"; Event.HRP -> "Count reps for me"; else -> "Use the stopwatch" }, "practice-tool") {
-            EventInstrument(event, value, EventClock(clockStart, clockBanked), { text, clock -> value = text; clockStart = clock.startedAt; clockBanked = clock.banked }, !busy)
+            EventInstrument(event, value, EventClock(clockStart, clockBanked), { text, clock -> value = text; clockStart = clock.startedAt; clockBanked = clock.banked }, !busy, weight)
             if (event == Event.RUN) Text("Want GPS distance? Start a 2-mile run in Track. It saves here too.", style = MaterialTheme.typography.bodySmall)
         }
         Details("Scoring context") {

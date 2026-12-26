@@ -3,6 +3,7 @@ package com.aft.tracker
 import java.time.LocalDate
 
 internal data class AftWeakPoint(val event: Event, val result: Int, val points: Int, val passingResult: Int?, val goalResult: Int?, val date: String, val source: String)
+internal val AppData.planningStandard get() = if (training.course.combatAft) Standard.COMBAT else profile.standard
 internal fun aftWeakPoints(data: AppData, table: ScoreTable): List<AftWeakPoint> {
     val standard = if (data.training.course.combatAft) Standard.COMBAT else data.profile.standard
     return Event.entries.mapNotNull { event ->

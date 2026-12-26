@@ -43,6 +43,7 @@ class TestDayFlowTest {
         node.performClick()
     }
     private fun ready(data: AppData = AppData(profile = Profile(appearance = AppearanceMode.LIGHT))) {
+        TestDayStore(rule.activity).clear()
         rule.waitUntil(10_000) { !repo.state.value.loading }
         runBlocking { repo.ruck { data.copy(achievementPreferences = AchievementPreferences(celebrations = false, initialized = true)) } }
         rule.waitForIdle()
@@ -57,12 +58,18 @@ class TestDayFlowTest {
         ready()
         tag("navigation.FITNESS").performClick(); capture("aft-empty")
         tag("testday.open").performClick()
+        // No history yet: the first tap offers the 60-point weight instead of counting up from zero.
+        tag("instrument.start").performClick(); tag("instrument.start").assertDoesNotExist(); tag("instrument.plus").assertExists()
         fill("3-repetition deadlift (lb)", "250"); tag("instrument.plus").performClick()
         capture("testday-deadlift")
         tag("testday.done").performScrollTo().performClick()
         capture("testday-rest"); tag("testday.next").performClick()
+        tag("instrument.count").performClick()
+        val warning = "The clock is not running. Tap Start to time this set."
+        rule.onNodeWithText(warning).assertExists(); capture("testday-no-clock")
         tag("instrument.toggle").performScrollTo().performClick()
-        repeat(12) { tag("instrument.count").performClick() }
+        rule.onNodeWithText(warning).assertDoesNotExist()
+        repeat(11) { tag("instrument.count").performClick() }
         capture("testday-pushups")
         rule.activityRule.scenario.recreate()
         rule.onNodeWithContentDescription("Count one repetition. 12 counted.").assertExists()
@@ -90,9 +97,12 @@ class TestDayFlowTest {
         ready(AppData(fitness = listOf(test)))
         val before = repo.state.value.data
         tag("navigation.FITNESS").performClick(); tag("fitness.PLANNER").performClick()
-        rule.onNodeWithText("BEST RETURN").assertExists(); capture("planner-top")
-        tag("planner.plus.MDL").performScrollTo().performClick()
-        rule.onNodeWithText("260 lb").assertExists(); capture("planner-steppers")
+        capture("planner-top")
+        tag("page.list").performScrollToNode(hasTestTag("planner.plus.MDL")); tag("planner.plus.MDL").performClick()
+        rule.onNodeWithText("260 lb").assertExists()
+        // The total stays on screen while the last event is adjusted.
+        tag("planner.plus.RUN").performScrollTo().performClick(); tag("planner.total").assertIsDisplayed(); capture("planner-steppers")
+        tag("page.list").performScrollToNode(hasText("BEST RETURN")); capture("planner-returns")
         assertEquals(before, repo.state.value.data)
         tag("settings.open").performClick(); tap("Profile & units")
         tag("profile.dateStyle").performScrollTo().performClick()
@@ -104,6 +114,19 @@ class TestDayFlowTest {
         rule.onNodeWithText(repo.state.value.data.profile.dateStyle.format("2026-02-03")).assertExists()
         assertEquals("2026-02-03", repo.state.value.data.fitness.single().date)
         capture("aft-history")
+    }
+
+    @Test fun backupsHaveOneMainActionAndDeadliftStartsFromHistory() {
+        ready(AppData(eventPractice = listOf(EventPractice(id = "lift", date = "2026-02-03", age = 25, standard = Standard.GENERAL_MALE, event = Event.MDL, result = 315, notes = ""))))
+        tag("navigation.FITNESS").performClick(); tag("testday.open").performClick()
+        rule.onNodeWithText("Start at 315 lb · last result").performClick(); tag("instrument.plus").performClick()
+        rule.onNodeWithText("325").assertExists(); capture("testday-weight")
+        rule.onNodeWithContentDescription("Cancel entry").performClick()
+        tag("settings.open").performClick(); tap("Data & backups"); capture("backup-off")
+        tag("backup.export").assertDoesNotExist()
+        tag("autobackup.choose").performClick(); tag("autobackup.file").assertIsDisplayed(); tag("autobackup.folder").assertIsDisplayed(); capture("backup-choose")
+        rule.onNodeWithText("Cancel").performClick()
+        tap("More backup options"); tag("backup.share").performScrollTo().assertIsDisplayed(); tag("backup.export").performScrollTo().assertIsDisplayed(); capture("backup-more")
     }
 
     @Test fun runsCanBeEditedAndTwoMileResultsStayLinked() {

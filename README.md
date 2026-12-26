@@ -83,17 +83,17 @@ Log a full AFT, individual AFT event practice, a completed ruck of at least one 
 
 Fitness records stay on your device. There are no accounts, ads or analytics, and the app does not upload your workouts or measurements itself. If you choose a cloud app as your backup location, that app syncs the copy to its own service. Optional GitHub update checks use the network; GitHub receives normal connection information such as your IP address.
 
-**Export a JSON backup before uninstalling or moving to another phone.** Android automatic backup is disabled, and uninstalling deletes local records. JSON imports show a preview first. Merge adds history while keeping your profile, settings and existing versions of conflicting records; Replace restores the backup’s records and settings. Duplicate detection uses record IDs, preserving distinct entries with matching values. A local pre-import recovery copy is available in Settings → Data & backups; it does not survive uninstalling. CSV exports are for spreadsheets, not restoration. Exported files contain personal measurements in plain text, so store them somewhere private. Weekly in-app backup reminders are available in Settings. Saved-record deletions offer a temporary Undo action in the confirmation message.
+**Export a JSON backup before uninstalling or moving to another phone.** Android automatic backup is disabled, and uninstalling deletes local records. JSON imports show a preview first. Merge adds history while keeping your profile, settings and existing versions of conflicting records; Replace restores the backup’s records and settings. Duplicate detection uses record IDs, preserving distinct entries with matching values. After an import, **Go back to before last import** in Settings → Data & backups opens a local safety copy; it does not survive uninstalling. CSV exports are for spreadsheets, not restoration. Exported files contain personal measurements in plain text, so store them somewhere private. Weekly in-app backup reminders are available in Settings. Saved-record deletions offer a temporary Undo action in the confirmation message.
 
 New backups use schema 10 and include Field Manual notes, checklists, bookmarks, SOP page labels/reading positions and spaced-recall progress. Backups from schemas 1–9 remain importable. Older app versions cannot import schema 10. JSON export and import share a 32 MiB limit; an oversized export is rejected before writing to its destination. Individual event practice does not count as a complete AFT or readiness evidence.
 
 ### Automatic backup
 
-**Settings → Data & backups → Automatic backup** saves a JSON copy about once a day when something changed. The app has no cloud account of its own; it saves through Android's file picker.
+**Settings → Data & backups → Turn on automatic backup** saves a JSON copy about once a day when something changed. The app has no cloud account of its own; it saves through Android's file picker.
 
-- **Google Drive:** choose a file and pick Drive in the picker. The same file is replaced each time.
-- **Phone storage or a synced folder:** choose a folder. The newest seven automatic copies are kept.
-- **Proton Drive:** Proton's app does not let other apps save files unattended. Use **Share backup** and pick Proton Drive when you want a copy there.
+- **Google Drive:** choose **One file** and pick Drive in the picker. The same file is replaced each time.
+- **Phone storage or a synced folder:** choose **A folder**. The newest seven automatic copies are kept.
+- **Proton Drive:** Proton's app does not let other apps save files unattended. Use **More backup options → Share backup** and pick Proton Drive when you want a copy there.
 
 Android decides exactly when the daily job runs. Copies are plain text, and stay where they are if you turn the feature off.
 
@@ -107,7 +107,7 @@ Overview puts logging first, followed by a compact readiness summary with expand
 
 **Manual → Study → Study cards** holds custom decks, editable questions/answers and due reviews. Use **Manage deck** to manage decks and **Card actions** to edit or delete cards. Reviews use the same Missed/Hesitant/Nailed it schedule as WO-definition recall. In either SOP reader, use **More → Add study card / Add page note** to link personal study material to that exact PDF page. Links reconnect after importing the identical PDF on another device; a missing or replaced PDF gets an explanation. Notes/cards are backed up; PDF files remain separate.
 
-**Backup health** on Overview (expand **Backup details** for export) and in Data & backups shows whether saved content matches the last successful JSON export. It includes study-only changes, but cannot verify that the external backup file still exists. Older backup dates show unknown freshness until a new export.
+**Backup health** on Overview (expand **Backup details** for export) and in Data & backups shows whether saved content matches the last successful backup. It includes study-only changes, but cannot verify that the external backup file still exists. Older backup dates show unknown freshness until a new export.
 
 AFT, event-practice and measurement entries ask before discarding unsaved changes. Untouched forms close directly. Ruck tracking opens with a setup summary and Start action; expand **Edit ruck setup** to change the plan. Invalid plans reveal their fields for correction.
 

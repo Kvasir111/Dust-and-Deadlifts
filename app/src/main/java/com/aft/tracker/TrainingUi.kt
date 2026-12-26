@@ -90,8 +90,7 @@ internal fun TrackingSettings(training: TrainingPreferences, busy: Boolean, save
 @Composable
 internal fun BackupSettings(training: TrainingPreferences, busy: Boolean, save: (TrainingPreferences) -> Unit) {
     Panel("BACKUP REMINDER") {
-        LabeledSwitch("Weekly backup reminder", "Shown in Overview when no JSON backup exists or the last backup is at least seven days old.", training.backupReminders, { save(training.copy(backupReminders = it)) }, !busy)
-        Text(training.lastBackupAt?.let { "Last JSON backup: ${shownDate(it)}" } ?: "No JSON backup exported yet", style = MaterialTheme.typography.bodySmall)
+        LabeledSwitch("Weekly backup reminder", "Shown in Overview when there is no backup or the last one is at least seven days old.", training.backupReminders, { save(training.copy(backupReminders = it)) }, !busy)
     }
 }
 

@@ -41,7 +41,7 @@ internal fun Overview(data: AppData, table: ScoreTable, badges: List<BadgeProgre
     }
     TrainingLibraryEntry(trainingLibrary)
     TrendsPanel(data, table)
-    BackupHealthPanel(data, export, compact = true)
+    BackupHealthPanel(data, export)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -1,6 +1,7 @@
 package com.aft.tracker
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -9,13 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
 internal data class ScoreGain(val event: Event, val from: Int, val to: Int, val points: Int)
 
-private fun pointGain(points: Int) = if (points == 1) "+1 pt" else "+$points pts"
+private fun pointGain(points: Int) = "${if (points < 0) "−" else "+"}${kotlin.math.abs(points)} ${if (kotlin.math.abs(points) == 1) "pt" else "pts"}"
 
 internal val Event.plannerStep get() = when (this) { Event.MDL -> 10; Event.HRP, Event.SDC -> 1; Event.PLK, Event.RUN -> 5 }
 
@@ -36,28 +38,83 @@ internal fun bestReturns(results: Map<Event, Int>, age: Int, standard: Standard,
         if (gain > 0) ScoreGain(event, result, target, gain) else null
     }.sortedWith(compareByDescending<ScoreGain> { it.points }.thenBy { it.event.ordinal })
 
-@Composable
-internal fun ScorePlanner(data: AppData, table: ScoreTable) {
-    val standard = if (data.training.course.combatAft) Standard.COMBAT else data.profile.standard
+internal class PlannerState(val data: AppData, val table: ScoreTable, val known: Map<Event, Int>, val base: List<Int>, private val stored: MutableState<List<Int>>) {
+    val standard = data.planningStandard
     val age = data.profile.age
+    var plan by stored
+    val scores get() = Event.entries.map { table.points(it, plan[it.ordinal], age, standard) }
+    val change get() = scores.sum() - Event.entries.sumOf { table.points(it, base[it.ordinal], age, standard) }
+    val passes get() = scores.let { all -> all.all { it >= 60 } && all.sum() >= standard.requiredTotal }
+}
+
+@Composable
+internal fun rememberPlanner(data: AppData, table: ScoreTable): PlannerState {
     val known = remember(data) { aftWeakPoints(data, table).associate { it.event to it.result } }
-    val base = remember(known) { Event.entries.map { known[it] ?: table.resultForPoints(it, 60, age, standard) ?: 1 } }
-    var plan by rememberSaveable(base) { mutableStateOf(base) }
-    val scores = Event.entries.map { table.points(it, plan[it.ordinal], age, standard) }
-    val change = scores.sum() - Event.entries.sumOf { table.points(it, base[it.ordinal], age, standard) }
-    val passes = scores.all { it >= 60 } && scores.sum() >= standard.requiredTotal
-    val missing = Event.entries.filter { it !in known }
+    val base = remember(known, data) { Event.entries.map { known[it] ?: table.resultForPoints(it, 60, data.profile.age, data.planningStandard) ?: 1 } }
+    val plan = rememberSaveable(base) { mutableStateOf(base) }
+    return remember(data, known, base, plan) { PlannerState(data, table, known, base, plan) }
+}
+
+/** The total stays in view while results change; with enlarged text it scrolls away so the controls keep their room. */
+internal fun LazyListScope.scorePlanner(state: PlannerState, pinTotal: Boolean) {
+    section("planner-note") { PlannerNote(state) }
+    if (pinTotal) stickyHeader(key = "planner-total", contentType = "planner-total") { PlannerTotal(state) }
+    else item(key = "planner-total", contentType = "planner-total") { PlannerTotal(state) }
+    section("planner-controls") { PlannerControls(state) }
+    section("planner-returns") { PlannerReturns(state) }
+}
+
+@Composable
+private fun PlannerNote(state: PlannerState) {
+    val missing = Event.entries.filter { it !in state.known }
     Text(when {
         missing.isEmpty() -> "Starts from your latest result in each event."
-        known.isEmpty() -> "You have no results yet, so every event starts at the 60-point minimum."
+        state.known.isEmpty() -> "You have no results yet, so every event starts at the 60-point minimum."
         else -> "No result yet for ${missing.joinToString { it.label.lowercase() }}. ${if (missing.size == 1) "It starts" else "They start"} at the 60-point minimum."
     } + " Nothing here is saved.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Panel("IF YOU HIT THESE", featured = true) {
-        Metric("${scores.sum()} / 500", if (change == 0) "${if (known.isEmpty()) "Example with minimum scores" else "Your starting point"} · ${standard.label} · age $age" else "${if (change > 0) "+" else "−"}${kotlin.math.abs(change)} points · ${standard.label} · age $age")
-        Status(if (passes) "Would meet AFT standard" else "Would be below AFT standard", passes)
-        if (plan != base) TextButton(onClick = { plan = base }) { Text("Reset to starting point") }
+}
+
+@Composable
+private fun PlannerTotal(state: PlannerState) {
+    // The page color behind the card hides rows scrolling underneath its rounded corners.
+    Surface(Modifier.fillMaxWidth().testTag("planner.total"), color = MaterialTheme.colorScheme.background) {
+        Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text("${state.scores.sum()} / 500", style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+                    if (state.change != 0) Text(pointGain(state.change), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                Text(if (state.passes) "Would meet AFT standard" else "Would be below AFT standard", style = MaterialTheme.typography.labelLarge)
+                Text("${if (state.change == 0 && state.known.isEmpty()) "Example · " else ""}${state.standard.label} · age ${state.age}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
-    val returns = remember(plan, age, standard) { bestReturns(Event.entries.associateWith { plan[it.ordinal] }, age, standard, table) }
+}
+
+@Composable
+private fun PlannerControls(state: PlannerState) = Panel("TRY DIFFERENT RESULTS") {
+    val scores = state.scores
+    Event.entries.forEach { event ->
+        val value = state.plan[event.ordinal]
+        val step = event.plannerStep
+        fun set(next: Int) { if (validPracticeResult(event, next)) state.plan = state.plan.toMutableList().also { it[event.ordinal] = next } }
+        if (event.ordinal > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Text(event.label, style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(eventResult(event, value), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Text("${scores[event.ordinal]} pts", style = MaterialTheme.typography.labelLarge)
+            FilledTonalIconButton(onClick = { set(value - step) }, enabled = validPracticeResult(event, value - step), modifier = Modifier.size(48.dp).semantics { contentDescription = "Lower ${event.label}" }) { Text("−", style = MaterialTheme.typography.titleLarge) }
+            FilledTonalIconButton(onClick = { set(value + step) }, enabled = validPracticeResult(event, value + step), modifier = Modifier.size(48.dp).testTag("planner.plus.${event.name}").semantics { contentDescription = "Raise ${event.label}" }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        }
+        Text(nextGain(event, value, state.age, state.standard, state.table)?.let { "${eventChange(event, value, it.to)} for ${pointGain(it.points)}" } ?: "Maximum points",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    TextButton(onClick = { state.plan = state.base }, enabled = state.plan != state.base) { Text("Reset to starting point") }
+}
+
+@Composable
+private fun PlannerReturns(state: PlannerState) {
+    val returns = remember(state.plan, state.age, state.standard) { bestReturns(Event.entries.associateWith { state.plan[it.ordinal] }, state.age, state.standard, state.table) }
     if (returns.isNotEmpty()) Panel("BEST RETURN") {
         returns.take(3).forEachIndexed { index, gain ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -69,22 +126,5 @@ internal fun ScorePlanner(data: AppData, table: ScoreTable) {
             }
         }
         Text("Points from improving each event by about 5%. Your body may find some of these harder than others.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Panel("TRY DIFFERENT RESULTS") {
-        Event.entries.forEach { event ->
-            val value = plan[event.ordinal]
-            val step = event.plannerStep
-            fun set(next: Int) { if (validPracticeResult(event, next)) plan = plan.toMutableList().also { it[event.ordinal] = next } }
-            if (event.ordinal > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text(event.label, style = MaterialTheme.typography.bodyMedium)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(eventResult(event, value), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                Text("${scores[event.ordinal]} pts", style = MaterialTheme.typography.labelLarge)
-                FilledTonalIconButton(onClick = { set(value - step) }, enabled = validPracticeResult(event, value - step), modifier = Modifier.size(48.dp).semantics { contentDescription = "Lower ${event.label}" }) { Text("−", style = MaterialTheme.typography.titleLarge) }
-                FilledTonalIconButton(onClick = { set(value + step) }, enabled = validPracticeResult(event, value + step), modifier = Modifier.size(48.dp).testTag("planner.plus.${event.name}").semantics { contentDescription = "Raise ${event.label}" }) { Text("+", style = MaterialTheme.typography.titleLarge) }
-            }
-            Text(nextGain(event, value, age, standard, table)?.let { "${eventChange(event, value, it.to)} for ${pointGain(it.points)}" } ?: "Maximum points",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }

@@ -107,4 +107,12 @@ class ReleaseNineTest {
         assertEquals(listOf(ours[1], ours[0]), expiredBackups(others + ours.shuffled()))
         assertTrue(expiredBackups(ours.take(7)).isEmpty())
     }
+    @Test fun `weight buttons start from the latest lift, or the passing weight without one`() {
+        val pass = table.resultForPoints(Event.MDL, 60, 25, Standard.GENERAL_MALE)!!
+        assertEquals(WeightStart(pass, false), weightStart(AppData(), table, 25, Standard.GENERAL_MALE))
+        fun lift(id: String, date: String, pounds: Int) = EventPractice(id = id, date = date, age = 25, standard = Standard.GENERAL_MALE, event = Event.MDL, result = pounds, notes = "")
+        val data = AppData(eventPractice = listOf(lift("new", "2026-03-01", 285), lift("old", "2026-01-01", 340)))
+        assertEquals(WeightStart(285, true), weightStart(data, table, 25, Standard.GENERAL_MALE))
+        assertEquals(WeightStart(pass, false), weightStart(AppData(eventPractice = listOf(lift("zero", "2026-03-01", 0))), table, 25, Standard.GENERAL_MALE))
+    }
 }
